@@ -135,6 +135,45 @@ data class Diseno(
     val licencia: String = "Sin revisar", // Comercial, Personal, Sin revisar
 )
 
+/** Una publicación en redes: pasa por Idea → Grabar → Editar → Programado → Publicado. */
+@Entity
+data class Publicacion(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val titulo: String,
+    val texto: String = "",
+    val plataforma: String = "Instagram",
+    val estado: String = Contenido.IDEA,
+    val fecha: Long, // día en que toca publicar
+    val material: String = "", // dónde están las fotos o videos listos
+)
+
+object Contenido {
+    const val IDEA = "Idea"
+    val orden = listOf(IDEA, "Grabar", "Editar", "Programado", "Publicado")
+    const val PUBLICADO = "Publicado"
+    fun siguiente(e: String): String? = orden.getOrNull(orden.indexOf(e) + 1)
+}
+
+/** Texto o hashtags guardados para copiar y pegar al publicar. */
+@Entity
+data class Texto(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val titulo: String,
+    val contenido: String,
+    val tipo: String = "Texto", // Texto o Hashtags
+)
+
+/** Temporada que se repite cada año (Reyes, San Valentín, 10 de mayo…). */
+@Entity
+data class Promocion(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val nombre: String,
+    val mes: Int,
+    val dia: Int,
+    val notas: String = "",
+    val anticipoDias: Int = 30, // cuántos días antes empezar a preparar
+)
+
 /** Gasto que se repite cada mes (renta, luz, internet…). */
 @Entity
 data class GastoFijo(
@@ -223,6 +262,21 @@ interface TallerDao {
     @Query("DELETE FROM Diseno WHERE id = :id") suspend fun borrarDiseno(id: Long)
     @Query("DELETE FROM Diseno") suspend fun vaciarDisenos()
 
+    @Query("SELECT * FROM Publicacion ORDER BY fecha") fun publicaciones(): Flow<List<Publicacion>>
+    @Insert(onConflict = OnConflictStrategy.REPLACE) suspend fun guardarPublicacion(p: Publicacion)
+    @Query("DELETE FROM Publicacion WHERE id = :id") suspend fun borrarPublicacion(id: Long)
+    @Query("DELETE FROM Publicacion") suspend fun vaciarPublicaciones()
+
+    @Query("SELECT * FROM Texto ORDER BY titulo") fun textos(): Flow<List<Texto>>
+    @Insert(onConflict = OnConflictStrategy.REPLACE) suspend fun guardarTexto(t: Texto)
+    @Query("DELETE FROM Texto WHERE id = :id") suspend fun borrarTexto(id: Long)
+    @Query("DELETE FROM Texto") suspend fun vaciarTextos()
+
+    @Query("SELECT * FROM Promocion ORDER BY mes, dia") fun promociones(): Flow<List<Promocion>>
+    @Insert(onConflict = OnConflictStrategy.REPLACE) suspend fun guardarPromocion(p: Promocion)
+    @Query("DELETE FROM Promocion WHERE id = :id") suspend fun borrarPromocion(id: Long)
+    @Query("DELETE FROM Promocion") suspend fun vaciarPromociones()
+
     @Query("SELECT * FROM GastoFijo ORDER BY concepto") fun gastosFijos(): Flow<List<GastoFijo>>
     @Insert(onConflict = OnConflictStrategy.REPLACE) suspend fun guardarGastoFijo(g: GastoFijo)
     @Query("DELETE FROM GastoFijo WHERE id = :id") suspend fun borrarGastoFijo(id: Long)
@@ -242,7 +296,8 @@ interface TallerDao {
 }
 
 @Database(entities = [Pedido::class, Pago::class, Gasto::class, Setting::class, Cliente::class, Recordatorio::class, Tarea::class, GastoFijo::class,
-        Material::class, Proveedor::class, Mantenimiento::class, Falla::class, Feria::class, Idea::class, Diseno::class], version = 4, exportSchema = false)
+        Material::class, Proveedor::class, Mantenimiento::class, Falla::class, Feria::class, Idea::class, Diseno::class,
+        Publicacion::class, Texto::class, Promocion::class], version = 5, exportSchema = false)
 abstract class TallerDb : RoomDatabase() {
     abstract fun dao(): TallerDao
 
@@ -250,7 +305,7 @@ abstract class TallerDb : RoomDatabase() {
         @Volatile private var instancia: TallerDb? = null
         fun get(ctx: Context): TallerDb = instancia ?: synchronized(this) {
             instancia ?: Room.databaseBuilder(ctx.applicationContext, TallerDb::class.java, "taller.db")
-                .addMigrations(MIGRACION_1_2, MIGRACION_2_3, MIGRACION_3_4)
+                .addMigrations(MIGRACION_1_2, MIGRACION_2_3, MIGRACION_3_4, MIGRACION_4_5)
                 .build().also { instancia = it }
         }
     }
@@ -288,6 +343,16 @@ val MIGRACION_3_4 = object : Migration(3, 4) {
         db.execSQL("CREATE TABLE IF NOT EXISTS Feria ($pk, nombre TEXT NOT NULL, fecha INTEGER NOT NULL, llevado TEXT NOT NULL, gastoCents INTEGER NOT NULL, ventasCents INTEGER NOT NULL)")
         db.execSQL("CREATE TABLE IF NOT EXISTS Idea ($pk, titulo TEXT NOT NULL, nota TEXT NOT NULL, estado TEXT NOT NULL, fecha INTEGER NOT NULL)")
         db.execSQL("CREATE TABLE IF NOT EXISTS Diseno ($pk, nombre TEXT NOT NULL, fuente TEXT NOT NULL, licencia TEXT NOT NULL)")
+    }
+}
+
+/** Fase 4 -> 5: publicaciones, textos y temporadas. */
+val MIGRACION_4_5 = object : Migration(4, 5) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        val pk = "id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL"
+        db.execSQL("CREATE TABLE IF NOT EXISTS Publicacion ($pk, titulo TEXT NOT NULL, texto TEXT NOT NULL, plataforma TEXT NOT NULL, estado TEXT NOT NULL, fecha INTEGER NOT NULL, material TEXT NOT NULL)")
+        db.execSQL("CREATE TABLE IF NOT EXISTS Texto ($pk, titulo TEXT NOT NULL, contenido TEXT NOT NULL, tipo TEXT NOT NULL)")
+        db.execSQL("CREATE TABLE IF NOT EXISTS Promocion ($pk, nombre TEXT NOT NULL, mes INTEGER NOT NULL, dia INTEGER NOT NULL, notas TEXT NOT NULL, anticipoDias INTEGER NOT NULL)")
     }
 }
 

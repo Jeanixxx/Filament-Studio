@@ -27,9 +27,14 @@ class AvisosWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(ctx
         val pedidosUi = pedidos.map { PedidoUi(it, pagado[it.id] ?: 0L) }
         val tocan = dao.mantenimientos().first().filter { horasDeUso(it, pedidosUi) >= it.cadaHoras }
 
+        val publicar = dao.publicaciones().first().count { it.estado != Contenido.PUBLICADO && it.fecha < finDeHoy }
+        val temporadas = dao.promociones().first().filter { diasParaTemporada(it) in 0..it.anticipoDias }
+
         val partes = buildList {
             if (entregas > 0) add("$entregas entrega(s) para hoy o atrasadas")
             if (cobros > 0) add("$cobros cobro(s) pendiente(s)")
+            if (publicar > 0) add("$publicar publicación(es) para hoy o atrasadas")
+            temporadas.take(2).forEach { add("Prepara ${it.nombre}: faltan ${diasParaTemporada(it)} días") }
             if (bajos.isNotEmpty()) add("Poco material: ${bajos.take(3).joinToString { it.nombre }}")
             tocan.take(2).forEach { add("Mantenimiento: ${it.tarea} (${it.proceso})") }
             recordatorios.take(3).forEach { add(it.titulo) }

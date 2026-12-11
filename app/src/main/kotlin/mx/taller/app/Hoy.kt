@@ -8,6 +8,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 
 @Composable
 fun HoyScreen(
@@ -22,6 +23,8 @@ fun HoyScreen(
     val finDeHoy = inicioDeDia() + DIA
     val paraHoy = activos.filter { (it.pedido.entrega ?: Long.MAX_VALUE) < finDeHoy }
     val pendientes = recordatorios.filter { !it.hecho }
+    val publicaciones by vm.publicaciones.collectAsStateWithLifecycle()
+    val paraPublicar = publicaciones.filter { it.estado != Contenido.PUBLICADO && it.fecha < finDeHoy }
 
     var titulo by remember { mutableStateOf("") }
     var dias by remember { mutableStateOf("0") }
@@ -46,6 +49,21 @@ fun HoyScreen(
         }
         items(paraHoy, key = { "e${it.pedido.id}" }) { PedidoTarjeta(it, acciones = null) }
 
+        if (paraPublicar.isNotEmpty()) {
+            item { Text("Publicar hoy (${paraPublicar.size})", style = MaterialTheme.typography.titleMedium) }
+            items(paraPublicar, key = { "p${it.id}" }) { p ->
+                Tarjeta {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text(p.titulo, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+                        Etiqueta(p.plataforma); Etiqueta(p.estado)
+                    }
+                    FilledTonalButton(onClick = {
+                        vm.guardar(p.copy(estado = Contenido.PUBLICADO))
+                        avisar("Publicado: ${p.titulo}") { vm.guardar(p) }
+                    }) { Text("Ya publiqué") }
+                }
+            }
+        }
         item { Text("Recordatorios", style = MaterialTheme.typography.titleMedium) }
         if (pendientes.isEmpty()) item { Text("Sin recordatorios.", color = MaterialTheme.colorScheme.onSurfaceVariant) }
         items(pendientes, key = { "r${it.id}" }) { r ->

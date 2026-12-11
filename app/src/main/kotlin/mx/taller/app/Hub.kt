@@ -9,7 +9,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 
-private val secciones = listOf("Inventario", "Mantenimiento", "Fallas", "Ferias", "Ideas", "Reporte", "Ajustes")
+private val secciones = listOf("Inventario", "Mantenimiento", "Fallas", "Redes", "Ferias", "Ideas", "Reporte", "Ajustes")
 
 /** La pestaña Taller agrupa los módulos de apoyo. */
 @Composable
@@ -22,6 +22,9 @@ fun TallerScreen(
     val proveedores by vm.proveedores.collectAsStateWithLifecycle()
     val mantenimientos by vm.mantenimientos.collectAsStateWithLifecycle()
     val fallas by vm.fallas.collectAsStateWithLifecycle()
+    val publicaciones by vm.publicaciones.collectAsStateWithLifecycle()
+    val textos by vm.textos.collectAsStateWithLifecycle()
+    val promociones by vm.promociones.collectAsStateWithLifecycle()
     val ferias by vm.ferias.collectAsStateWithLifecycle()
     val ideas by vm.ideas.collectAsStateWithLifecycle()
     val disenos by vm.disenos.collectAsStateWithLifecycle()
@@ -38,6 +41,7 @@ fun TallerScreen(
                 "Inventario" -> InventarioScreen(materiales, proveedores, vm, avisar)
                 "Mantenimiento" -> MantenimientoScreen(mantenimientos, pedidos, vm, avisar)
                 "Fallas" -> FallasScreen(fallas, vm, avisar)
+                "Redes" -> RedesScreen(publicaciones, textos, promociones, vm, avisar)
                 "Ferias" -> FeriasScreen(ferias, vm, avisar)
                 "Ideas" -> IdeasScreen(ideas, disenos, vm, avisar)
                 "Reporte" -> ReporteScreen(s, pedidos, pagos, gastos, fallas, ferias)

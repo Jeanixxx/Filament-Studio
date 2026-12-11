@@ -19,7 +19,7 @@ object Respaldo {
     suspend fun exportar(ctx: Context, uri: Uri) {
         val d = TallerDb.get(ctx).dao()
         val o = JSONObject()
-        o.put("app", "taller"); o.put("version", 4); o.put("fecha", System.currentTimeMillis())
+        o.put("app", "taller"); o.put("version", 5); o.put("fecha", System.currentTimeMillis())
         o.put("pedidos", d.pedidos().first().arr {
             JSONObject().put("id", it.id).put("cliente", it.cliente).put("descripcion", it.descripcion)
                 .put("proceso", it.proceso).put("piezas", it.piezas).put("costo", it.costoCents).put("precio", it.precioCents)
@@ -73,6 +73,17 @@ object Respaldo {
         o.put("disenos", d.disenos().first().arr {
             JSONObject().put("id", it.id).put("nombre", it.nombre).put("fuente", it.fuente).put("licencia", it.licencia)
         })
+        o.put("publicaciones", d.publicaciones().first().arr {
+            JSONObject().put("id", it.id).put("titulo", it.titulo).put("texto", it.texto).put("plataforma", it.plataforma)
+                .put("estado", it.estado).put("fecha", it.fecha).put("material", it.material)
+        })
+        o.put("textos", d.textos().first().arr {
+            JSONObject().put("id", it.id).put("titulo", it.titulo).put("contenido", it.contenido).put("tipo", it.tipo)
+        })
+        o.put("promociones", d.promociones().first().arr {
+            JSONObject().put("id", it.id).put("nombre", it.nombre).put("mes", it.mes).put("dia", it.dia)
+                .put("notas", it.notas).put("anticipoDias", it.anticipoDias)
+        })
         o.put("tarifas", d.settings().first().arr { JSONObject().put("key", it.key).put("value", it.value) })
 
         val salida = ctx.contentResolver.openOutputStream(uri, "wt") ?: error("No se pudo abrir el archivo")
@@ -92,6 +103,7 @@ object Respaldo {
             d.vaciarPedidos(); d.vaciarPagos(); d.vaciarGastos(); d.vaciarGastosFijos()
             d.vaciarClientes(); d.vaciarRecordatorios(); d.vaciarTareas(); d.vaciarSettings()
             d.vaciarMateriales(); d.vaciarProveedores(); d.vaciarMantenimientos(); d.vaciarFallas(); d.vaciarFerias(); d.vaciarIdeas(); d.vaciarDisenos()
+            d.vaciarPublicaciones(); d.vaciarTextos(); d.vaciarPromociones()
             o.lista("pedidos").forEach {
                 d.insertarPedido(Pedido(it.getLong("id"), it.getString("cliente"), it.getString("descripcion"),
                     it.getString("proceso"), it.getInt("piezas"), it.getLong("costo"), it.getLong("precio"),
@@ -126,6 +138,14 @@ object Respaldo {
             }
             o.lista("ideas").forEach { d.guardarIdea(Idea(it.getLong("id"), it.getString("titulo"), it.getString("nota"), it.getString("estado"), it.getLong("fecha"))) }
             o.lista("disenos").forEach { d.guardarDiseno(Diseno(it.getLong("id"), it.getString("nombre"), it.getString("fuente"), it.getString("licencia"))) }
+            o.lista("publicaciones").forEach {
+                d.guardarPublicacion(Publicacion(it.getLong("id"), it.getString("titulo"), it.getString("texto"), it.getString("plataforma"),
+                    it.getString("estado"), it.getLong("fecha"), it.getString("material")))
+            }
+            o.lista("textos").forEach { d.guardarTexto(Texto(it.getLong("id"), it.getString("titulo"), it.getString("contenido"), it.getString("tipo"))) }
+            o.lista("promociones").forEach {
+                d.guardarPromocion(Promocion(it.getLong("id"), it.getString("nombre"), it.getInt("mes"), it.getInt("dia"), it.getString("notas"), it.getInt("anticipoDias")))
+            }
             o.lista("tarifas").forEach { d.guardarSetting(Setting(it.getString("key"), it.getDouble("value"))) }
         }
     }

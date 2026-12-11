@@ -60,6 +60,9 @@ class TallerViewModel(app: Application) : AndroidViewModel(app) {
     val ferias = dao.ferias().estado(emptyList())
     val ideas = dao.ideas().estado(emptyList())
     val disenos = dao.disenos().estado(emptyList())
+    val publicaciones = dao.publicaciones().estado(emptyList())
+    val textos = dao.textos().estado(emptyList())
+    val promociones = dao.promociones().estado(emptyList())
     val tareas = dao.tareas().estado(emptyList())
     val pedidos = combine(dao.pedidos(), dao.pagos()) { ps, pgs ->
         val pagado = pgs.groupBy { it.pedidoId }.mapValues { e -> e.value.sumOf { it.montoCents } }
@@ -165,4 +168,10 @@ class TallerViewModel(app: Application) : AndroidViewModel(app) {
     fun borrar(i: Idea) = viewModelScope.launch { dao.borrarIdea(i.id) }
     fun guardar(d: Diseno) = viewModelScope.launch { dao.guardarDiseno(d) }
     fun borrar(d: Diseno) = viewModelScope.launch { dao.borrarDiseno(d.id) }
+    fun guardar(p: Publicacion) = viewModelScope.launch { dao.guardarPublicacion(p) }
+    fun borrar(p: Publicacion) = viewModelScope.launch { dao.borrarPublicacion(p.id) }
+    fun guardar(t: Texto) = viewModelScope.launch { dao.guardarTexto(t) }
+    fun borrar(t: Texto) = viewModelScope.launch { dao.borrarTexto(t.id) }
+    fun guardar(p: Promocion) = viewModelScope.launch { dao.guardarPromocion(p) }
+    fun borrar(p: Promocion) = viewModelScope.launch { dao.borrarPromocion(p.id) }
 }
