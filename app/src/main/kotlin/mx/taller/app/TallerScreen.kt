@@ -42,7 +42,7 @@ private suspend fun buscarNovedad(): Novedad? = withContext(Dispatchers.IO) {
 }
 
 @Composable
-fun TallerScreen(s: Map<String, Double>, vm: TallerViewModel, avisar: (String, () -> Unit) -> Unit) {
+fun AjustesScreen(s: Map<String, Double>, vm: TallerViewModel, avisar: (String, () -> Unit) -> Unit) {
     val ctx = LocalContext.current
     val scope = rememberCoroutineScope()
     var estado by remember { mutableStateOf("") }
@@ -64,7 +64,7 @@ fun TallerScreen(s: Map<String, Double>, vm: TallerViewModel, avisar: (String, (
         abrirArchivo.launch(arrayOf("application/json", "application/octet-stream", "text/plain"))
     }
 
-    Pantalla("Taller") {
+    Pantalla("Ajustes") {
         item { Text("Tarifas y materiales", style = MaterialTheme.typography.titleMedium) }
         item {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {

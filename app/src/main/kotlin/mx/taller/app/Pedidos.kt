@@ -113,6 +113,7 @@ private fun PedidoDetalle(
                 AssistChip(onClick = { abrirWhatsApp(ctx, telefono, plantillaCotizacion(ui)) }, label = { Text("Cotización") })
                 AssistChip(onClick = { abrirWhatsApp(ctx, telefono, plantillaListo(ui)) }, label = { Text("Pedido listo") })
                 AssistChip(onClick = { abrirWhatsApp(ctx, telefono, plantillaCobro(ui)) }, label = { Text("Cobro") })
+                AssistChip(onClick = { compartirCotizacionPdf(ctx, ui) }, label = { Text("Cotización PDF") })
             }
         }
     }

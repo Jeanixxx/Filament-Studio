@@ -65,7 +65,7 @@ fun TallerApp(vm: TallerViewModel = viewModel()) {
                 Destino.PEDIDOS -> PedidosScreen(pedidos, clientes, tareas, vm, avisar)
                 Destino.COTIZAR -> CotizarScreen(settings, vm, avisar, alCrear = { destino = Destino.PEDIDOS })
                 Destino.DINERO -> DineroScreen(pedidos, pagos, gastos, gastosFijos, vm, avisar)
-                Destino.TALLER -> TallerScreen(settings, vm, avisar)
+                Destino.TALLER -> TallerScreen(settings, vm, avisar, pedidos, pagos, gastos)
             }
         }
     }

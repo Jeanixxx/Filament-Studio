@@ -53,6 +53,13 @@ class TallerViewModel(app: Application) : AndroidViewModel(app) {
     val clientes = dao.clientes().estado(emptyList())
     val recordatorios = dao.recordatorios().estado(emptyList())
     val gastosFijos = dao.gastosFijos().estado(emptyList())
+    val materiales = dao.materiales().estado(emptyList())
+    val proveedores = dao.proveedores().estado(emptyList())
+    val mantenimientos = dao.mantenimientos().estado(emptyList())
+    val fallas = dao.fallas().estado(emptyList())
+    val ferias = dao.ferias().estado(emptyList())
+    val ideas = dao.ideas().estado(emptyList())
+    val disenos = dao.disenos().estado(emptyList())
     val tareas = dao.tareas().estado(emptyList())
     val pedidos = combine(dao.pedidos(), dao.pagos()) { ps, pgs ->
         val pagado = pgs.groupBy { it.pedidoId }.mapValues { e -> e.value.sumOf { it.montoCents } }
@@ -80,7 +87,17 @@ class TallerViewModel(app: Application) : AndroidViewModel(app) {
     fun deshacerPedido(id: Long) = viewModelScope.launch {
         dao.borrarPagosDe(id); dao.borrarTareasDe(id); dao.borrarPedido(id)
     }
-    fun cambiarEstado(p: Pedido, nuevo: String) = viewModelScope.launch { dao.actualizarPedido(p.copy(estado = nuevo)) }
+    /** Al pasar a Entregado se descuenta el material; si se deshace, se devuelve. */
+    fun cambiarEstado(p: Pedido, nuevo: String) = viewModelScope.launch {
+        val actual = dao.pedido(p.id) ?: return@launch
+        dao.actualizarPedido(actual.copy(estado = nuevo))
+        val mat = actual.materialId?.let { dao.material(it) }
+        val uso = actual.consumo
+        if (mat != null && uso != null) {
+            if (nuevo == Estados.ENTREGADO && actual.estado != Estados.ENTREGADO) dao.guardarMaterial(mat.copy(stock = mat.stock - uso))
+            else if (actual.estado == Estados.ENTREGADO && nuevo != Estados.ENTREGADO) dao.guardarMaterial(mat.copy(stock = mat.stock + uso))
+        }
+    }
 
     fun cobrar(pedidoId: Long, monto: Long, alTerminar: (Long) -> Unit) = viewModelScope.launch {
         alTerminar(dao.insertarPago(Pago(pedidoId = pedidoId, montoCents = monto)))
@@ -132,4 +149,20 @@ class TallerViewModel(app: Application) : AndroidViewModel(app) {
             withContext(Dispatchers.IO) { Respaldo.importar(getApplication(), uri) }; "Respaldo restaurado."
         } catch (e: Exception) { "No se pudo restaurar (¿es un respaldo del Taller?): ${e.message}" })
     }
+
+    // Inventario, proveedores, mantenimiento, fallas, ferias, ideas y diseños
+    fun guardar(m: Material) = viewModelScope.launch { dao.guardarMaterial(m) }
+    fun borrar(m: Material) = viewModelScope.launch { dao.borrarMaterial(m.id) }
+    fun guardar(p: Proveedor) = viewModelScope.launch { dao.guardarProveedor(p) }
+    fun borrar(p: Proveedor) = viewModelScope.launch { dao.borrarProveedor(p.id) }
+    fun guardar(m: Mantenimiento) = viewModelScope.launch { dao.guardarMantenimiento(m) }
+    fun borrar(m: Mantenimiento) = viewModelScope.launch { dao.borrarMantenimiento(m.id) }
+    fun guardar(f: Falla) = viewModelScope.launch { dao.guardarFalla(f) }
+    fun borrar(f: Falla) = viewModelScope.launch { dao.borrarFalla(f.id) }
+    fun guardar(f: Feria) = viewModelScope.launch { dao.guardarFeria(f) }
+    fun borrar(f: Feria) = viewModelScope.launch { dao.borrarFeria(f.id) }
+    fun guardar(i: Idea) = viewModelScope.launch { dao.guardarIdea(i) }
+    fun borrar(i: Idea) = viewModelScope.launch { dao.borrarIdea(i.id) }
+    fun guardar(d: Diseno) = viewModelScope.launch { dao.guardarDiseno(d) }
+    fun borrar(d: Diseno) = viewModelScope.launch { dao.borrarDiseno(d.id) }
 }

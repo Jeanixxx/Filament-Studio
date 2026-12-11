@@ -10,6 +10,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import taller.*
 
 private data class Entrada(val key: String, val etiqueta: String)
@@ -30,6 +31,8 @@ fun CotizarScreen(
     s: Map<String, Double>, vm: TallerViewModel,
     avisar: (String, () -> Unit) -> Unit, alCrear: () -> Unit,
 ) {
+    val materiales by vm.materiales.collectAsStateWithLifecycle()
+    var materialId by remember { mutableStateOf<Long?>(null) }
     var proceso by remember { mutableStateOf(Proceso.LASER) }
     val campos = remember { mutableStateMapOf<String, String>() }
     var piezas by remember { mutableStateOf("1") }
@@ -54,6 +57,18 @@ fun CotizarScreen(
             v("horas"), c("filamento_hora"), v("min_trabajo"), c("trabajo_min")))
         Proceso.PLOTTER -> Pricing.plotter(PlotterInput(v("largo"), v("ancho"), r("plotter_merma"), c("vinilo_cm2"),
             c("transfer_cm2"), v("min_proceso"), c("trabajo_min")))
+    }
+    val piezasN = piezas.num().toInt().coerceAtLeast(1)
+    // Material que gastará el pedido (con merma/fallas) y horas de máquina, para inventario y mantenimiento.
+    val consumo = piezasN * when (proceso) {
+        Proceso.LASER -> v("largo") * v("ancho") * (1 + r("laser_merma") / 100)
+        Proceso.RESINA -> v("ml") * (1 + r("resina_fallas") / 100)
+        Proceso.FILAMENTO -> v("gramos") * (1 + r("filamento_fallas") / 100)
+        Proceso.PLOTTER -> v("largo") * v("ancho") * (1 + r("plotter_merma") / 100)
+    }
+    val horas = piezasN * when (proceso) {
+        Proceso.RESINA, Proceso.FILAMENTO -> v("horas")
+        else -> v("min_proceso") / 60.0
     }
     val margenPct = if (margen.isBlank()) r("margen") else margen.num()
     val q = Pricing.cotizar(costoPieza, piezas.num().toInt(), margenPct)
@@ -90,6 +105,16 @@ fun CotizarScreen(
         }
         item {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                val deEsteProceso = materiales.filter { it.proceso == proceso.etiqueta }
+                if (deEsteProceso.isNotEmpty()) {
+                    Text("Material que se descuenta al entregar (opcional)", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.horizontalScroll(rememberScrollState())) {
+                        deEsteProceso.forEach { m ->
+                            FilterChip(selected = materialId == m.id, onClick = { materialId = if (materialId == m.id) null else m.id },
+                                label = { Text(m.nombre) })
+                        }
+                    }
+                }
                 Campo("Cliente", cliente, { cliente = it }, Modifier.fillMaxWidth(), decimal = false)
                 Campo("Descripción del trabajo", descripcion, { descripcion = it }, Modifier.fillMaxWidth(), decimal = false)
                 Campo("Teléfono / WhatsApp (opcional)", telefono, { telefono = it }, Modifier.fillMaxWidth(), decimal = false)
@@ -109,13 +134,16 @@ fun CotizarScreen(
                             cliente = cliente.trim(), descripcion = descripcion.trim(), proceso = proceso.etiqueta,
                             piezas = q.piezas, costoCents = q.costoTotal, precioCents = q.total,
                             origen = origen,
+                            materialId = materialId?.takeIf { id -> materiales.any { it.id == id && it.proceso == proceso.etiqueta } },
+                            consumo = if (consumo > 0) consumo else null,
+                            horasMaquina = if (horas > 0) horas else null,
                             entrega = if (dias.isBlank()) null else inicioDeDia() + dias.num().toLong() * DIA,
                         )
                         val anticipoCents = Math.round(anticipo.num() * 100)
                         vm.crearPedido(pedido, anticipoCents, telefono.trim()) { id ->
                             avisar("Pedido creado") { vm.deshacerPedido(id) }
                         }
-                        cliente = ""; descripcion = ""; anticipo = ""; telefono = ""; dias = ""; origen = null; campos.clear()
+                        cliente = ""; descripcion = ""; anticipo = ""; telefono = ""; dias = ""; origen = null; materialId = null; campos.clear()
                         alCrear()
                     },
                 ) { Text("Crear pedido") }

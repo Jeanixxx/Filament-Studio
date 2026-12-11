@@ -20,6 +20,9 @@ data class Pedido(
     val creado: Long = System.currentTimeMillis(),
     val entrega: Long? = null,
     val origen: String? = null, // por dónde llegó la venta
+    val materialId: Long? = null, // material que se descuenta al entregar
+    val consumo: Double? = null, // cuánto material usa el pedido, en la unidad del material
+    val horasMaquina: Double? = null, // horas de máquina del pedido (para el mantenimiento)
 )
 
 @Entity
@@ -62,6 +65,74 @@ data class Tarea(
     val pedidoId: Long,
     val texto: String,
     val hecha: Boolean = false,
+)
+
+@Entity
+data class Material(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val nombre: String,
+    val proceso: String,
+    val unidad: String, // ml, g, cm²…
+    val stock: Double,
+    val minimo: Double,
+    val proveedor: String = "",
+)
+
+@Entity
+data class Proveedor(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val nombre: String,
+    val telefono: String = "",
+    val notas: String = "", // dónde comprar y a cuánto
+)
+
+/** Tarea de mantenimiento que toca cada tantas horas de uso de la máquina. */
+@Entity
+data class Mantenimiento(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val proceso: String,
+    val tarea: String,
+    val cadaHoras: Double,
+    val desde: Long = System.currentTimeMillis(), // último servicio
+)
+
+/** Merma, falla o reposición por garantía: lo que te cuesta rehacer un trabajo. */
+@Entity
+data class Falla(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val fecha: Long = System.currentTimeMillis(),
+    val tipo: String, // "Merma" o "Reposición"
+    val proceso: String,
+    val descripcion: String,
+    val costoCents: Long,
+)
+
+@Entity
+data class Feria(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val nombre: String,
+    val fecha: Long = System.currentTimeMillis(),
+    val llevado: String = "",
+    val gastoCents: Long = 0,
+    val ventasCents: Long = 0,
+)
+
+@Entity
+data class Idea(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val titulo: String,
+    val nota: String = "",
+    val estado: String = "Idea", // Idea, Prueba, A la venta
+    val fecha: Long = System.currentTimeMillis(),
+)
+
+/** Archivo de diseño y si su licencia permite vender lo que haces con él. */
+@Entity
+data class Diseno(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val nombre: String,
+    val fuente: String = "",
+    val licencia: String = "Sin revisar", // Comercial, Personal, Sin revisar
 )
 
 /** Gasto que se repite cada mes (renta, luz, internet…). */
@@ -114,6 +185,44 @@ interface TallerDao {
     @Insert suspend fun insertarGasto(g: Gasto)
     @Query("DELETE FROM Gasto WHERE id = :id") suspend fun borrarGasto(id: Long)
 
+    @Query("SELECT * FROM Pedido WHERE id = :id") suspend fun pedido(id: Long): Pedido?
+
+    @Query("SELECT * FROM Material ORDER BY nombre") fun materiales(): Flow<List<Material>>
+    @Query("SELECT * FROM Material WHERE id = :id") suspend fun material(id: Long): Material?
+    @Insert(onConflict = OnConflictStrategy.REPLACE) suspend fun guardarMaterial(m: Material)
+    @Query("DELETE FROM Material WHERE id = :id") suspend fun borrarMaterial(id: Long)
+    @Query("DELETE FROM Material") suspend fun vaciarMateriales()
+
+    @Query("SELECT * FROM Proveedor ORDER BY nombre") fun proveedores(): Flow<List<Proveedor>>
+    @Insert(onConflict = OnConflictStrategy.REPLACE) suspend fun guardarProveedor(p: Proveedor)
+    @Query("DELETE FROM Proveedor WHERE id = :id") suspend fun borrarProveedor(id: Long)
+    @Query("DELETE FROM Proveedor") suspend fun vaciarProveedores()
+
+    @Query("SELECT * FROM Mantenimiento ORDER BY proceso, tarea") fun mantenimientos(): Flow<List<Mantenimiento>>
+    @Insert(onConflict = OnConflictStrategy.REPLACE) suspend fun guardarMantenimiento(m: Mantenimiento)
+    @Query("DELETE FROM Mantenimiento WHERE id = :id") suspend fun borrarMantenimiento(id: Long)
+    @Query("DELETE FROM Mantenimiento") suspend fun vaciarMantenimientos()
+
+    @Query("SELECT * FROM Falla ORDER BY fecha DESC") fun fallas(): Flow<List<Falla>>
+    @Insert(onConflict = OnConflictStrategy.REPLACE) suspend fun guardarFalla(f: Falla)
+    @Query("DELETE FROM Falla WHERE id = :id") suspend fun borrarFalla(id: Long)
+    @Query("DELETE FROM Falla") suspend fun vaciarFallas()
+
+    @Query("SELECT * FROM Feria ORDER BY fecha DESC") fun ferias(): Flow<List<Feria>>
+    @Insert(onConflict = OnConflictStrategy.REPLACE) suspend fun guardarFeria(f: Feria)
+    @Query("DELETE FROM Feria WHERE id = :id") suspend fun borrarFeria(id: Long)
+    @Query("DELETE FROM Feria") suspend fun vaciarFerias()
+
+    @Query("SELECT * FROM Idea ORDER BY fecha DESC") fun ideas(): Flow<List<Idea>>
+    @Insert(onConflict = OnConflictStrategy.REPLACE) suspend fun guardarIdea(i: Idea)
+    @Query("DELETE FROM Idea WHERE id = :id") suspend fun borrarIdea(id: Long)
+    @Query("DELETE FROM Idea") suspend fun vaciarIdeas()
+
+    @Query("SELECT * FROM Diseno ORDER BY nombre") fun disenos(): Flow<List<Diseno>>
+    @Insert(onConflict = OnConflictStrategy.REPLACE) suspend fun guardarDiseno(d: Diseno)
+    @Query("DELETE FROM Diseno WHERE id = :id") suspend fun borrarDiseno(id: Long)
+    @Query("DELETE FROM Diseno") suspend fun vaciarDisenos()
+
     @Query("SELECT * FROM GastoFijo ORDER BY concepto") fun gastosFijos(): Flow<List<GastoFijo>>
     @Insert(onConflict = OnConflictStrategy.REPLACE) suspend fun guardarGastoFijo(g: GastoFijo)
     @Query("DELETE FROM GastoFijo WHERE id = :id") suspend fun borrarGastoFijo(id: Long)
@@ -132,7 +241,8 @@ interface TallerDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE) suspend fun guardarSetting(s: Setting)
 }
 
-@Database(entities = [Pedido::class, Pago::class, Gasto::class, Setting::class, Cliente::class, Recordatorio::class, Tarea::class, GastoFijo::class], version = 3, exportSchema = false)
+@Database(entities = [Pedido::class, Pago::class, Gasto::class, Setting::class, Cliente::class, Recordatorio::class, Tarea::class, GastoFijo::class,
+        Material::class, Proveedor::class, Mantenimiento::class, Falla::class, Feria::class, Idea::class, Diseno::class], version = 4, exportSchema = false)
 abstract class TallerDb : RoomDatabase() {
     abstract fun dao(): TallerDao
 
@@ -140,7 +250,7 @@ abstract class TallerDb : RoomDatabase() {
         @Volatile private var instancia: TallerDb? = null
         fun get(ctx: Context): TallerDb = instancia ?: synchronized(this) {
             instancia ?: Room.databaseBuilder(ctx.applicationContext, TallerDb::class.java, "taller.db")
-                .addMigrations(MIGRACION_1_2, MIGRACION_2_3)
+                .addMigrations(MIGRACION_1_2, MIGRACION_2_3, MIGRACION_3_4)
                 .build().also { instancia = it }
         }
     }
@@ -164,6 +274,23 @@ val MIGRACION_2_3 = object : Migration(2, 3) {
     }
 }
 
+/** Fase 3 -> 4: inventario, proveedores, mantenimiento, fallas, ferias, ideas y archivos de diseño. */
+val MIGRACION_3_4 = object : Migration(3, 4) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("ALTER TABLE Pedido ADD COLUMN materialId INTEGER")
+        db.execSQL("ALTER TABLE Pedido ADD COLUMN consumo REAL")
+        db.execSQL("ALTER TABLE Pedido ADD COLUMN horasMaquina REAL")
+        val pk = "id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL"
+        db.execSQL("CREATE TABLE IF NOT EXISTS Material ($pk, nombre TEXT NOT NULL, proceso TEXT NOT NULL, unidad TEXT NOT NULL, stock REAL NOT NULL, minimo REAL NOT NULL, proveedor TEXT NOT NULL)")
+        db.execSQL("CREATE TABLE IF NOT EXISTS Proveedor ($pk, nombre TEXT NOT NULL, telefono TEXT NOT NULL, notas TEXT NOT NULL)")
+        db.execSQL("CREATE TABLE IF NOT EXISTS Mantenimiento ($pk, proceso TEXT NOT NULL, tarea TEXT NOT NULL, cadaHoras REAL NOT NULL, desde INTEGER NOT NULL)")
+        db.execSQL("CREATE TABLE IF NOT EXISTS Falla ($pk, fecha INTEGER NOT NULL, tipo TEXT NOT NULL, proceso TEXT NOT NULL, descripcion TEXT NOT NULL, costoCents INTEGER NOT NULL)")
+        db.execSQL("CREATE TABLE IF NOT EXISTS Feria ($pk, nombre TEXT NOT NULL, fecha INTEGER NOT NULL, llevado TEXT NOT NULL, gastoCents INTEGER NOT NULL, ventasCents INTEGER NOT NULL)")
+        db.execSQL("CREATE TABLE IF NOT EXISTS Idea ($pk, titulo TEXT NOT NULL, nota TEXT NOT NULL, estado TEXT NOT NULL, fecha INTEGER NOT NULL)")
+        db.execSQL("CREATE TABLE IF NOT EXISTS Diseno ($pk, nombre TEXT NOT NULL, fuente TEXT NOT NULL, licencia TEXT NOT NULL)")
+    }
+}
+
 /** Pasos que se crean solos al abrir un pedido, según la máquina. */
 fun pasosDe(proceso: String): List<String> = when (proceso) {
     "Láser" -> listOf("Diseño aprobado", "Corte / grabado", "Acabado", "Empaque")
@@ -178,6 +305,7 @@ data class Tarifa(val key: String, val etiqueta: String, val inicial: Double)
 object Tarifas {
     val lista = listOf(
         Tarifa("margen", "Margen por defecto (%)", 40.0),
+        Tarifa("meta_mes", "Meta de ventas del mes ($)", 10000.0),
         Tarifa("trabajo_min", "Mano de obra ($/min)", 1.5),
         Tarifa("laser_min", "Láser ($/min)", 2.0),
         Tarifa("laser_material_cm2", "Material láser ($/cm²)", 0.05),

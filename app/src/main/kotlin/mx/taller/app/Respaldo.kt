@@ -13,17 +13,20 @@ object Respaldo {
     private fun JSONObject.lista(k: String): List<JSONObject> =
         optJSONArray(k)?.let { a -> (0 until a.length()).map { a.getJSONObject(it) } } ?: emptyList()
     private fun JSONObject.largoOpc(k: String): Long? = if (has(k) && !isNull(k)) getLong(k) else null
+    private fun JSONObject.realOpc(k: String): Double? = if (has(k) && !isNull(k)) getDouble(k) else null
     private fun JSONObject.textoOpc(k: String): String? = if (has(k) && !isNull(k)) getString(k) else null
 
     suspend fun exportar(ctx: Context, uri: Uri) {
         val d = TallerDb.get(ctx).dao()
         val o = JSONObject()
-        o.put("app", "taller"); o.put("version", 3); o.put("fecha", System.currentTimeMillis())
+        o.put("app", "taller"); o.put("version", 4); o.put("fecha", System.currentTimeMillis())
         o.put("pedidos", d.pedidos().first().arr {
             JSONObject().put("id", it.id).put("cliente", it.cliente).put("descripcion", it.descripcion)
                 .put("proceso", it.proceso).put("piezas", it.piezas).put("costo", it.costoCents).put("precio", it.precioCents)
                 .put("estado", it.estado).put("creado", it.creado)
                 .put("entrega", it.entrega ?: JSONObject.NULL).put("origen", it.origen ?: JSONObject.NULL)
+                .put("materialId", it.materialId ?: JSONObject.NULL).put("consumo", it.consumo ?: JSONObject.NULL)
+                .put("horasMaquina", it.horasMaquina ?: JSONObject.NULL)
         })
         o.put("pagos", d.pagos().first().arr {
             JSONObject().put("id", it.id).put("pedidoId", it.pedidoId).put("monto", it.montoCents).put("fecha", it.fecha)
@@ -45,6 +48,31 @@ object Respaldo {
         o.put("tareas", d.tareas().first().arr {
             JSONObject().put("id", it.id).put("pedidoId", it.pedidoId).put("texto", it.texto).put("hecha", it.hecha)
         })
+        o.put("materiales", d.materiales().first().arr {
+            JSONObject().put("id", it.id).put("nombre", it.nombre).put("proceso", it.proceso).put("unidad", it.unidad)
+                .put("stock", it.stock).put("minimo", it.minimo).put("proveedor", it.proveedor)
+        })
+        o.put("proveedores", d.proveedores().first().arr {
+            JSONObject().put("id", it.id).put("nombre", it.nombre).put("telefono", it.telefono).put("notas", it.notas)
+        })
+        o.put("mantenimientos", d.mantenimientos().first().arr {
+            JSONObject().put("id", it.id).put("proceso", it.proceso).put("tarea", it.tarea)
+                .put("cadaHoras", it.cadaHoras).put("desde", it.desde)
+        })
+        o.put("fallas", d.fallas().first().arr {
+            JSONObject().put("id", it.id).put("fecha", it.fecha).put("tipo", it.tipo).put("proceso", it.proceso)
+                .put("descripcion", it.descripcion).put("costo", it.costoCents)
+        })
+        o.put("ferias", d.ferias().first().arr {
+            JSONObject().put("id", it.id).put("nombre", it.nombre).put("fecha", it.fecha).put("llevado", it.llevado)
+                .put("gasto", it.gastoCents).put("ventas", it.ventasCents)
+        })
+        o.put("ideas", d.ideas().first().arr {
+            JSONObject().put("id", it.id).put("titulo", it.titulo).put("nota", it.nota).put("estado", it.estado).put("fecha", it.fecha)
+        })
+        o.put("disenos", d.disenos().first().arr {
+            JSONObject().put("id", it.id).put("nombre", it.nombre).put("fuente", it.fuente).put("licencia", it.licencia)
+        })
         o.put("tarifas", d.settings().first().arr { JSONObject().put("key", it.key).put("value", it.value) })
 
         val salida = ctx.contentResolver.openOutputStream(uri, "wt") ?: error("No se pudo abrir el archivo")
@@ -63,10 +91,12 @@ object Respaldo {
         db.withTransaction {
             d.vaciarPedidos(); d.vaciarPagos(); d.vaciarGastos(); d.vaciarGastosFijos()
             d.vaciarClientes(); d.vaciarRecordatorios(); d.vaciarTareas(); d.vaciarSettings()
+            d.vaciarMateriales(); d.vaciarProveedores(); d.vaciarMantenimientos(); d.vaciarFallas(); d.vaciarFerias(); d.vaciarIdeas(); d.vaciarDisenos()
             o.lista("pedidos").forEach {
                 d.insertarPedido(Pedido(it.getLong("id"), it.getString("cliente"), it.getString("descripcion"),
                     it.getString("proceso"), it.getInt("piezas"), it.getLong("costo"), it.getLong("precio"),
-                    it.getString("estado"), it.getLong("creado"), it.largoOpc("entrega"), it.textoOpc("origen")))
+                    it.getString("estado"), it.getLong("creado"), it.largoOpc("entrega"), it.textoOpc("origen"),
+                    it.largoOpc("materialId"), it.realOpc("consumo"), it.realOpc("horasMaquina")))
             }
             o.lista("pagos").forEach { d.insertarPago(Pago(it.getLong("id"), it.getLong("pedidoId"), it.getLong("monto"), it.getLong("fecha"))) }
             o.lista("gastos").forEach {
@@ -80,6 +110,22 @@ object Respaldo {
                 d.guardarRecordatorio(Recordatorio(it.getLong("id"), it.getString("titulo"), it.getLong("fecha"), it.getString("repite"), it.getBoolean("hecho")))
             }
             o.lista("tareas").forEach { d.guardarTarea(Tarea(it.getLong("id"), it.getLong("pedidoId"), it.getString("texto"), it.getBoolean("hecha"))) }
+            o.lista("materiales").forEach {
+                d.guardarMaterial(Material(it.getLong("id"), it.getString("nombre"), it.getString("proceso"), it.getString("unidad"),
+                    it.getDouble("stock"), it.getDouble("minimo"), it.getString("proveedor")))
+            }
+            o.lista("proveedores").forEach { d.guardarProveedor(Proveedor(it.getLong("id"), it.getString("nombre"), it.getString("telefono"), it.getString("notas"))) }
+            o.lista("mantenimientos").forEach {
+                d.guardarMantenimiento(Mantenimiento(it.getLong("id"), it.getString("proceso"), it.getString("tarea"), it.getDouble("cadaHoras"), it.getLong("desde")))
+            }
+            o.lista("fallas").forEach {
+                d.guardarFalla(Falla(it.getLong("id"), it.getLong("fecha"), it.getString("tipo"), it.getString("proceso"), it.getString("descripcion"), it.getLong("costo")))
+            }
+            o.lista("ferias").forEach {
+                d.guardarFeria(Feria(it.getLong("id"), it.getString("nombre"), it.getLong("fecha"), it.getString("llevado"), it.getLong("gasto"), it.getLong("ventas")))
+            }
+            o.lista("ideas").forEach { d.guardarIdea(Idea(it.getLong("id"), it.getString("titulo"), it.getString("nota"), it.getString("estado"), it.getLong("fecha"))) }
+            o.lista("disenos").forEach { d.guardarDiseno(Diseno(it.getLong("id"), it.getString("nombre"), it.getString("fuente"), it.getString("licencia"))) }
             o.lista("tarifas").forEach { d.guardarSetting(Setting(it.getString("key"), it.getDouble("value"))) }
         }
     }
