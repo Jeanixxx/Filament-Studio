@@ -2,6 +2,8 @@ package mx.taller.app
 
 import android.content.Intent
 import android.net.Uri
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -40,14 +42,27 @@ private suspend fun buscarNovedad(): Novedad? = withContext(Dispatchers.IO) {
 }
 
 @Composable
-fun TallerScreen(s: Map<String, Double>, vm: TallerViewModel) {
+fun TallerScreen(s: Map<String, Double>, vm: TallerViewModel, avisar: (String, () -> Unit) -> Unit) {
     val ctx = LocalContext.current
     val scope = rememberCoroutineScope()
     var estado by remember { mutableStateOf("") }
     var novedad by remember { mutableStateOf<Novedad?>(null) }
     val textos = remember { mutableStateMapOf<String, String>() }
 
+    val guardar = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
+        if (uri != null) vm.exportar(uri) { msg -> avisar(msg) {} }
+    }
+    val abrirArchivo = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) vm.importar(uri) { msg -> avisar(msg) {} }
+    }
+    var confirmarRestaurar by remember { mutableStateOf(false) }
+
     fun abrir(url: String) = ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
+
+    ConfirmarRestaurar(confirmarRestaurar, { confirmarRestaurar = false }) {
+        confirmarRestaurar = false
+        abrirArchivo.launch(arrayOf("application/json", "application/octet-stream", "text/plain"))
+    }
 
     Pantalla("Taller") {
         item { Text("Tarifas y materiales", style = MaterialTheme.typography.titleMedium) }
@@ -60,6 +75,15 @@ fun TallerScreen(s: Map<String, Double>, vm: TallerViewModel) {
                         if (nuevo.isNotBlank()) vm.guardarTarifa(t.key, nuevo.num())
                     }, Modifier.fillMaxWidth())
                 }
+            }
+        }
+        item { Text("Respaldo", style = MaterialTheme.typography.titleMedium) }
+        item {
+            Tarjeta {
+                Text("Guarda todos tus datos en un archivo. Elige Google Drive como destino y podrás restaurarlo en otro teléfono.",
+                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Button(onClick = { guardar.launch("taller-respaldo-${java.time.LocalDate.now()}.json") }) { Text("Guardar respaldo") }
+                OutlinedButton(onClick = { confirmarRestaurar = true }) { Text("Restaurar respaldo") }
             }
         }
         item { Text("Avisos", style = MaterialTheme.typography.titleMedium) }
@@ -98,4 +122,17 @@ fun TallerScreen(s: Map<String, Double>, vm: TallerViewModel) {
             }
         }
     }
+}
+
+// (el diálogo de confirmación se añade dentro de TallerScreen vía este composable)
+@Composable
+fun ConfirmarRestaurar(visible: Boolean, alCancelar: () -> Unit, alConfirmar: () -> Unit) {
+    if (!visible) return
+    AlertDialog(
+        onDismissRequest = alCancelar,
+        title = { Text("¿Restaurar respaldo?") },
+        text = { Text("Se reemplazan TODOS los datos actuales de esta app por los del archivo.") },
+        confirmButton = { TextButton(onClick = alConfirmar) { Text("Elegir archivo y restaurar") } },
+        dismissButton = { TextButton(onClick = alCancelar) { Text("Cancelar") } },
+    )
 }

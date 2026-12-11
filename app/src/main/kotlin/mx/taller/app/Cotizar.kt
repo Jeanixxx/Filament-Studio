@@ -1,6 +1,8 @@
 package mx.taller.app
 
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -37,6 +39,7 @@ fun CotizarScreen(
     var anticipo by remember { mutableStateOf("") }
     var telefono by remember { mutableStateOf("") }
     var dias by remember { mutableStateOf("") }
+    var origen by remember { mutableStateOf<String?>(null) }
 
     fun v(k: String) = (campos[k] ?: "").num()
     fun r(k: String) = s.getValue(k) // pesos
@@ -91,6 +94,12 @@ fun CotizarScreen(
                 Campo("Descripción del trabajo", descripcion, { descripcion = it }, Modifier.fillMaxWidth(), decimal = false)
                 Campo("Teléfono / WhatsApp (opcional)", telefono, { telefono = it }, Modifier.fillMaxWidth(), decimal = false)
                 Campo("Entrega en (días, opcional)", dias, { dias = it }, Modifier.fillMaxWidth())
+                Text("¿Cómo llegó esta venta?", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.horizontalScroll(rememberScrollState())) {
+                    origenes.forEach { o ->
+                        FilterChip(selected = origen == o, onClick = { origen = if (origen == o) null else o }, label = { Text(o) })
+                    }
+                }
                 Campo("Anticipo ($)", anticipo, { anticipo = it }, Modifier.fillMaxWidth())
                 Button(
                     enabled = q.total > 0 && cliente.isNotBlank(),
@@ -99,13 +108,14 @@ fun CotizarScreen(
                         val pedido = Pedido(
                             cliente = cliente.trim(), descripcion = descripcion.trim(), proceso = proceso.etiqueta,
                             piezas = q.piezas, costoCents = q.costoTotal, precioCents = q.total,
+                            origen = origen,
                             entrega = if (dias.isBlank()) null else inicioDeDia() + dias.num().toLong() * DIA,
                         )
                         val anticipoCents = Math.round(anticipo.num() * 100)
                         vm.crearPedido(pedido, anticipoCents, telefono.trim()) { id ->
                             avisar("Pedido creado") { vm.deshacerPedido(id) }
                         }
-                        cliente = ""; descripcion = ""; anticipo = ""; telefono = ""; dias = ""; campos.clear()
+                        cliente = ""; descripcion = ""; anticipo = ""; telefono = ""; dias = ""; origen = null; campos.clear()
                         alCrear()
                     },
                 ) { Text("Crear pedido") }

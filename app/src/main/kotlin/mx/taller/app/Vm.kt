@@ -5,6 +5,9 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
+import android.net.Uri
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import java.text.SimpleDateFormat
 import java.time.LocalDate
 import java.time.ZoneId
@@ -24,6 +27,19 @@ fun inicioDeDia(t: Long = System.currentTimeMillis()): Long =
     java.time.Instant.ofEpochMilli(t).atZone(ZoneId.systemDefault()).toLocalDate()
         .atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli()
 
+/** Inicio (incluido) y fin (excluido) del mes que está [offset] meses de distancia del actual. */
+fun rangoMes(offset: Int): Pair<Long, Long> {
+    val z = ZoneId.systemDefault()
+    val ini = LocalDate.now().withDayOfMonth(1).plusMonths(offset.toLong())
+    return ini.atStartOfDay(z).toInstant().toEpochMilli() to ini.plusMonths(1).atStartOfDay(z).toInstant().toEpochMilli()
+}
+
+fun etiquetaMes(offset: Int): String {
+    val d = LocalDate.now().withDayOfMonth(1).plusMonths(offset.toLong())
+    return SimpleDateFormat("MMMM yyyy", Locale("es", "MX")).format(Date(d.atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli()))
+        .replaceFirstChar { it.uppercase() }
+}
+
 private val fmtFecha = SimpleDateFormat("EEE d MMM", Locale("es", "MX"))
 fun Long.fechaCorta(): String = fmtFecha.format(Date(this))
 
@@ -36,6 +52,7 @@ class TallerViewModel(app: Application) : AndroidViewModel(app) {
     val gastos = dao.gastos().estado(emptyList())
     val clientes = dao.clientes().estado(emptyList())
     val recordatorios = dao.recordatorios().estado(emptyList())
+    val gastosFijos = dao.gastosFijos().estado(emptyList())
     val tareas = dao.tareas().estado(emptyList())
     val pedidos = combine(dao.pedidos(), dao.pagos()) { ps, pgs ->
         val pagado = pgs.groupBy { it.pedidoId }.mapValues { e -> e.value.sumOf { it.montoCents } }
@@ -88,4 +105,31 @@ class TallerViewModel(app: Application) : AndroidViewModel(app) {
     }
     fun restaurarRecordatorio(r: Recordatorio) = viewModelScope.launch { dao.guardarRecordatorio(r) }
     fun borrarRecordatorio(id: Long) = viewModelScope.launch { dao.borrarRecordatorio(id) }
+
+    // Gastos fijos
+    fun agregarGastoFijo(concepto: String, categoria: String, montoCents: Long) = viewModelScope.launch {
+        dao.guardarGastoFijo(GastoFijo(concepto = concepto, categoria = categoria, montoCents = montoCents))
+    }
+    fun borrarGastoFijo(id: Long) = viewModelScope.launch { dao.borrarGastoFijo(id) }
+
+    /** Crea los gastos fijos de este mes que aún no estén registrados. */
+    fun aplicarGastosFijos(alTerminar: (Int) -> Unit) = viewModelScope.launch {
+        val (ini, fin) = rangoMes(0)
+        val yaEsteMes = gastos.value.filter { it.fecha in ini until fin }.map { it.concepto.lowercase() }.toSet()
+        val nuevos = gastosFijos.value.filter { it.concepto.lowercase() !in yaEsteMes }
+        nuevos.forEach { dao.insertarGasto(Gasto(concepto = it.concepto, categoria = it.categoria, montoCents = it.montoCents)) }
+        alTerminar(nuevos.size)
+    }
+
+    // Respaldo
+    fun exportar(uri: Uri, alTerminar: (String) -> Unit) = viewModelScope.launch {
+        alTerminar(try {
+            withContext(Dispatchers.IO) { Respaldo.exportar(getApplication(), uri) }; "Respaldo guardado."
+        } catch (e: Exception) { "No se pudo guardar el respaldo: ${e.message}" })
+    }
+    fun importar(uri: Uri, alTerminar: (String) -> Unit) = viewModelScope.launch {
+        alTerminar(try {
+            withContext(Dispatchers.IO) { Respaldo.importar(getApplication(), uri) }; "Respaldo restaurado."
+        } catch (e: Exception) { "No se pudo restaurar (¿es un respaldo del Taller?): ${e.message}" })
+    }
 }

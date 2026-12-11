@@ -31,6 +31,7 @@ fun TallerApp(vm: TallerViewModel = viewModel()) {
     val clientes by vm.clientes.collectAsStateWithLifecycle()
     val tareas by vm.tareas.collectAsStateWithLifecycle()
     val recordatorios by vm.recordatorios.collectAsStateWithLifecycle()
+    val gastosFijos by vm.gastosFijos.collectAsStateWithLifecycle()
     val settings by vm.settings.collectAsStateWithLifecycle()
 
     // Aviso con "Deshacer", como en los bocetos.
@@ -63,8 +64,8 @@ fun TallerApp(vm: TallerViewModel = viewModel()) {
                 Destino.HOY -> HoyScreen(pedidos, gastos, pagos, recordatorios, vm, avisar, irA = { destino = Destino.valueOf(it) })
                 Destino.PEDIDOS -> PedidosScreen(pedidos, clientes, tareas, vm, avisar)
                 Destino.COTIZAR -> CotizarScreen(settings, vm, avisar, alCrear = { destino = Destino.PEDIDOS })
-                Destino.DINERO -> DineroScreen(pedidos, pagos, gastos, vm, avisar)
-                Destino.TALLER -> TallerScreen(settings, vm)
+                Destino.DINERO -> DineroScreen(pedidos, pagos, gastos, gastosFijos, vm, avisar)
+                Destino.TALLER -> TallerScreen(settings, vm, avisar)
             }
         }
     }

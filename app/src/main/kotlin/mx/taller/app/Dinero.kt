@@ -8,36 +8,45 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import java.text.SimpleDateFormat
-import java.util.Date
-import java.util.Locale
 
-private val categorias = listOf("Material", "Luz", "Refacciones", "Otros")
+val categorias = listOf("Material", "Luz", "Renta", "Refacciones", "Otros")
+val origenes = listOf("Instagram", "Facebook", "WhatsApp", "Feria", "Otro")
 
 @Composable
 fun DineroScreen(
-    pedidos: List<PedidoUi>, pagos: List<Pago>, gastos: List<Gasto>,
+    pedidos: List<PedidoUi>, pagos: List<Pago>, gastos: List<Gasto>, gastosFijos: List<GastoFijo>,
     vm: TallerViewModel, avisar: (String, () -> Unit) -> Unit,
 ) {
-    val mes = inicioDeMes()
-    val ingresos = pagos.filter { it.fecha >= mes }.sumOf { it.montoCents }
-    val gastosMes = gastos.filter { it.fecha >= mes }
+    var offset by remember { mutableStateOf(0) }
+    val (ini, fin) = rangoMes(offset)
+    val ingresos = pagos.filter { it.fecha in ini until fin }.sumOf { it.montoCents }
+    val gastosMes = gastos.filter { it.fecha in ini until fin }
     val egresos = gastosMes.sumOf { it.montoCents }
-    val delMes = pedidos.filter { it.pedido.creado >= mes }.map { it.pedido }
+    val delMes = pedidos.filter { it.pedido.creado in ini until fin }.map { it.pedido }
+    val porCobrar = pedidos.filter { it.saldo > 0 }.sortedBy { it.pedido.creado }
 
     var concepto by remember { mutableStateOf("") }
     var monto by remember { mutableStateOf("") }
     var categoria by remember { mutableStateOf(categorias.first()) }
-    val fecha = remember { SimpleDateFormat("d MMM", Locale("es", "MX")) }
+    var fijo by remember { mutableStateOf(false) }
 
     Pantalla("Dinero") {
         item {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween,
+                modifier = Modifier.fillMaxWidth()) {
+                TextButton(onClick = { offset -= 1 }) { Text("◀ Anterior") }
+                Text(etiquetaMes(offset), fontWeight = FontWeight.Bold)
+                TextButton(enabled = offset < 0, onClick = { offset += 1 }) { Text("Siguiente ▶") }
+            }
+        }
+        item {
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                Dato("Ingresos del mes", ingresos.money(), Modifier.weight(1f))
-                Dato("Gastos del mes", egresos.money(), Modifier.weight(1f))
+                Dato("Ingresos cobrados", ingresos.money(), Modifier.weight(1f))
+                Dato("Gastos", egresos.money(), Modifier.weight(1f))
             }
         }
         item { Dato("Balance (ingresos − gastos)", (ingresos - egresos).money()) }
+
         item { Text("Por máquina (pedidos del mes)", style = MaterialTheme.typography.titleMedium) }
         item {
             Tarjeta {
@@ -50,34 +59,93 @@ fun DineroScreen(
                 }
             }
         }
+        item { Text("Origen de las ventas (pedidos del mes)", style = MaterialTheme.typography.titleMedium) }
+        item {
+            Tarjeta {
+                val sinOrigen = delMes.filter { it.origen == null }
+                origenes.forEach { o ->
+                    val l = delMes.filter { it.origen == o }
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                        Text(o); Text("${l.size} pedido(s) · ${l.sumOf { it.precioCents }.money()}")
+                    }
+                }
+                if (sinOrigen.isNotEmpty()) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                    Text("Sin indicar", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text("${sinOrigen.size} pedido(s) · ${sinOrigen.sumOf { it.precioCents }.money()}")
+                }
+            }
+        }
+
+        item { Text("Cuentas por cobrar: ${porCobrar.sumOf { it.saldo }.money()}", style = MaterialTheme.typography.titleMedium) }
+        if (porCobrar.isEmpty()) item { Text("Nadie te debe nada.", color = MaterialTheme.colorScheme.onSurfaceVariant) }
+        items(porCobrar, key = { "c${it.pedido.id}" }) { ui ->
+            val dias = ((System.currentTimeMillis() - ui.pedido.creado) / DIA).toInt()
+            Tarjeta {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Column(Modifier.weight(1f)) {
+                        Text(ui.pedido.cliente, fontWeight = FontWeight.SemiBold)
+                        Text("Hace $dias día(s) · ${ui.pedido.proceso} · ${ui.pedido.estado}",
+                            color = if (dias > 30) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                    Text(ui.saldo.money(), fontWeight = FontWeight.Bold)
+                }
+                OutlinedButton(onClick = {
+                    vm.cobrar(ui.pedido.id, ui.saldo) { id -> avisar("Cobrado ${ui.saldo.money()}") { vm.deshacerPago(id) } }
+                }) { Text("Marcar cobrado") }
+            }
+        }
+
+        item { Text("Gastos fijos del mes", style = MaterialTheme.typography.titleMedium) }
+        if (gastosFijos.isEmpty()) item {
+            Text("Registra un gasto y marca «Se repite cada mes» (renta, luz, internet…).",
+                color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        items(gastosFijos, key = { "f${it.id}" }) { g ->
+            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+                Text("${g.concepto} (${g.categoria})", modifier = Modifier.weight(1f))
+                Text(g.montoCents.money(), fontWeight = FontWeight.SemiBold)
+                TextButton(onClick = { vm.borrarGastoFijo(g.id) }) { Text("Quitar") }
+            }
+        }
+        if (gastosFijos.isNotEmpty()) item {
+            Button(onClick = {
+                vm.aplicarGastosFijos { n -> avisar(if (n == 0) "Ya estaban registrados este mes" else "Se registraron $n gasto(s) fijo(s)") {} }
+            }) { Text("Registrar los fijos de este mes") }
+        }
+
         item { Text("Registrar gasto", style = MaterialTheme.typography.titleMedium) }
         item {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Campo("Concepto", concepto, { concepto = it }, Modifier.fillMaxWidth(), decimal = false)
                 Campo("Monto ($)", monto, { monto = it }, Modifier.fillMaxWidth())
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    categorias.forEach { c ->
-                        FilterChip(selected = c == categoria, onClick = { categoria = c }, label = { Text(c) })
-                    }
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth()) {
+                    categorias.take(3).forEach { c -> FilterChip(selected = c == categoria, onClick = { categoria = c }, label = { Text(c) }) }
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth()) {
+                    categorias.drop(3).forEach { c -> FilterChip(selected = c == categoria, onClick = { categoria = c }, label = { Text(c) }) }
+                }
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Checkbox(checked = fijo, onCheckedChange = { fijo = it }); Text("Se repite cada mes")
                 }
                 Button(
                     enabled = monto.num() > 0 && concepto.isNotBlank(),
                     onClick = {
-                        vm.agregarGasto(Gasto(concepto = concepto.trim(), categoria = categoria,
-                            montoCents = Math.round(monto.num() * 100)))
-                        concepto = ""; monto = ""
+                        val cents = Math.round(monto.num() * 100)
+                        vm.agregarGasto(Gasto(concepto = concepto.trim(), categoria = categoria, montoCents = cents))
+                        if (fijo) vm.agregarGastoFijo(concepto.trim(), categoria, cents)
+                        concepto = ""; monto = ""; fijo = false
                     },
                 ) { Text("Guardar gasto") }
             }
         }
-        item { Text("Gastos recientes", style = MaterialTheme.typography.titleMedium) }
-        items(gastos.take(30), key = { it.id }) { g ->
+        item { Text("Gastos de ${etiquetaMes(offset)}", style = MaterialTheme.typography.titleMedium) }
+        if (gastosMes.isEmpty()) item { Text("Sin gastos este mes.", color = MaterialTheme.colorScheme.onSurfaceVariant) }
+        items(gastosMes, key = { it.id }) { g ->
             Tarjeta {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
                         Text(g.concepto, fontWeight = FontWeight.SemiBold)
-                        Text("${g.categoria} · ${fecha.format(Date(g.fecha))}",
-                            color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text("${g.categoria} · ${g.fecha.fechaCorta()}", color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                     Text(g.montoCents.money(), fontWeight = FontWeight.Bold)
                     TextButton(onClick = {

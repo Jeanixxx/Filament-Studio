@@ -19,6 +19,7 @@ data class Pedido(
     val estado: String = Estados.NUEVO,
     val creado: Long = System.currentTimeMillis(),
     val entrega: Long? = null,
+    val origen: String? = null, // por dónde llegó la venta
 )
 
 @Entity
@@ -63,6 +64,15 @@ data class Tarea(
     val hecha: Boolean = false,
 )
 
+/** Gasto que se repite cada mes (renta, luz, internet…). */
+@Entity
+data class GastoFijo(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val concepto: String,
+    val categoria: String,
+    val montoCents: Long,
+)
+
 @Entity
 data class Setting(@PrimaryKey val key: String, val value: Double)
 
@@ -104,11 +114,25 @@ interface TallerDao {
     @Insert suspend fun insertarGasto(g: Gasto)
     @Query("DELETE FROM Gasto WHERE id = :id") suspend fun borrarGasto(id: Long)
 
+    @Query("SELECT * FROM GastoFijo ORDER BY concepto") fun gastosFijos(): Flow<List<GastoFijo>>
+    @Insert(onConflict = OnConflictStrategy.REPLACE) suspend fun guardarGastoFijo(g: GastoFijo)
+    @Query("DELETE FROM GastoFijo WHERE id = :id") suspend fun borrarGastoFijo(id: Long)
+
+    // Para restaurar un respaldo: se vacía todo y se vuelve a llenar dentro de una transacción.
+    @Query("DELETE FROM Pedido") suspend fun vaciarPedidos()
+    @Query("DELETE FROM Pago") suspend fun vaciarPagos()
+    @Query("DELETE FROM Gasto") suspend fun vaciarGastos()
+    @Query("DELETE FROM GastoFijo") suspend fun vaciarGastosFijos()
+    @Query("DELETE FROM Cliente") suspend fun vaciarClientes()
+    @Query("DELETE FROM Recordatorio") suspend fun vaciarRecordatorios()
+    @Query("DELETE FROM Tarea") suspend fun vaciarTareas()
+    @Query("DELETE FROM Setting") suspend fun vaciarSettings()
+
     @Query("SELECT * FROM Setting") fun settings(): Flow<List<Setting>>
     @Insert(onConflict = OnConflictStrategy.REPLACE) suspend fun guardarSetting(s: Setting)
 }
 
-@Database(entities = [Pedido::class, Pago::class, Gasto::class, Setting::class, Cliente::class, Recordatorio::class, Tarea::class], version = 2, exportSchema = false)
+@Database(entities = [Pedido::class, Pago::class, Gasto::class, Setting::class, Cliente::class, Recordatorio::class, Tarea::class, GastoFijo::class], version = 3, exportSchema = false)
 abstract class TallerDb : RoomDatabase() {
     abstract fun dao(): TallerDao
 
@@ -116,7 +140,7 @@ abstract class TallerDb : RoomDatabase() {
         @Volatile private var instancia: TallerDb? = null
         fun get(ctx: Context): TallerDb = instancia ?: synchronized(this) {
             instancia ?: Room.databaseBuilder(ctx.applicationContext, TallerDb::class.java, "taller.db")
-                .addMigrations(MIGRACION_1_2)
+                .addMigrations(MIGRACION_1_2, MIGRACION_2_3)
                 .build().also { instancia = it }
         }
     }
@@ -129,6 +153,14 @@ val MIGRACION_1_2 = object : Migration(1, 2) {
         db.execSQL("CREATE TABLE IF NOT EXISTS Cliente (id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, nombre TEXT NOT NULL, telefono TEXT NOT NULL)")
         db.execSQL("CREATE TABLE IF NOT EXISTS Recordatorio (id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, titulo TEXT NOT NULL, fecha INTEGER NOT NULL, repite TEXT NOT NULL, hecho INTEGER NOT NULL)")
         db.execSQL("CREATE TABLE IF NOT EXISTS Tarea (id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, pedidoId INTEGER NOT NULL, texto TEXT NOT NULL, hecha INTEGER NOT NULL)")
+    }
+}
+
+/** Fase 2 -> 3: origen de la venta y gastos fijos. */
+val MIGRACION_2_3 = object : Migration(2, 3) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("ALTER TABLE Pedido ADD COLUMN origen TEXT")
+        db.execSQL("CREATE TABLE IF NOT EXISTS GastoFijo (id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, concepto TEXT NOT NULL, categoria TEXT NOT NULL, montoCents INTEGER NOT NULL)")
     }
 }
 
