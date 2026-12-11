@@ -2,6 +2,8 @@ package mx.taller.app
 
 import android.content.Context
 import androidx.room.*
+import androidx.room.migration.Migration
+import androidx.sqlite.db.SupportSQLiteDatabase
 import kotlinx.coroutines.flow.Flow
 
 @Entity
@@ -16,6 +18,7 @@ data class Pedido(
     val precioCents: Long,
     val estado: String = Estados.NUEVO,
     val creado: Long = System.currentTimeMillis(),
+    val entrega: Long? = null,
 )
 
 @Entity
@@ -33,6 +36,31 @@ data class Gasto(
     val categoria: String,
     val montoCents: Long,
     val fecha: Long = System.currentTimeMillis(),
+)
+
+@Entity
+data class Cliente(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val nombre: String,
+    val telefono: String,
+)
+
+@Entity
+data class Recordatorio(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val titulo: String,
+    val fecha: Long,
+    val repite: String = "", // "", "Semanal" o "Mensual"
+    val hecho: Boolean = false,
+)
+
+/** Paso de la checklist de un pedido. */
+@Entity
+data class Tarea(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val pedidoId: Long,
+    val texto: String,
+    val hecha: Boolean = false,
 )
 
 @Entity
@@ -54,6 +82,19 @@ interface TallerDao {
     @Update suspend fun actualizarPedido(p: Pedido)
     @Query("DELETE FROM Pedido WHERE id = :id") suspend fun borrarPedido(id: Long)
     @Query("DELETE FROM Pago WHERE pedidoId = :id") suspend fun borrarPagosDe(id: Long)
+    @Query("DELETE FROM Tarea WHERE pedidoId = :id") suspend fun borrarTareasDe(id: Long)
+
+    @Query("SELECT * FROM Cliente ORDER BY nombre") fun clientes(): Flow<List<Cliente>>
+    @Insert(onConflict = OnConflictStrategy.REPLACE) suspend fun guardarCliente(c: Cliente)
+
+    @Query("SELECT * FROM Recordatorio ORDER BY fecha") fun recordatorios(): Flow<List<Recordatorio>>
+    @Insert(onConflict = OnConflictStrategy.REPLACE) suspend fun guardarRecordatorio(r: Recordatorio)
+    @Query("DELETE FROM Recordatorio WHERE id = :id") suspend fun borrarRecordatorio(id: Long)
+
+    @Query("SELECT * FROM Tarea ORDER BY id") fun tareas(): Flow<List<Tarea>>
+    @Insert suspend fun insertarTareas(t: List<Tarea>)
+    @Insert(onConflict = OnConflictStrategy.REPLACE) suspend fun guardarTarea(t: Tarea)
+    @Query("DELETE FROM Tarea WHERE id = :id") suspend fun borrarTarea(id: Long)
 
     @Query("SELECT * FROM Pago") fun pagos(): Flow<List<Pago>>
     @Insert suspend fun insertarPago(p: Pago): Long
@@ -67,7 +108,7 @@ interface TallerDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE) suspend fun guardarSetting(s: Setting)
 }
 
-@Database(entities = [Pedido::class, Pago::class, Gasto::class, Setting::class], version = 1, exportSchema = false)
+@Database(entities = [Pedido::class, Pago::class, Gasto::class, Setting::class, Cliente::class, Recordatorio::class, Tarea::class], version = 2, exportSchema = false)
 abstract class TallerDb : RoomDatabase() {
     abstract fun dao(): TallerDao
 
@@ -75,9 +116,28 @@ abstract class TallerDb : RoomDatabase() {
         @Volatile private var instancia: TallerDb? = null
         fun get(ctx: Context): TallerDb = instancia ?: synchronized(this) {
             instancia ?: Room.databaseBuilder(ctx.applicationContext, TallerDb::class.java, "taller.db")
+                .addMigrations(MIGRACION_1_2)
                 .build().also { instancia = it }
         }
     }
+}
+
+/** Fase 1 -> 2: conserva pedidos, pagos y gastos; agrega entrega, clientes, recordatorios y checklists. */
+val MIGRACION_1_2 = object : Migration(1, 2) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("ALTER TABLE Pedido ADD COLUMN entrega INTEGER")
+        db.execSQL("CREATE TABLE IF NOT EXISTS Cliente (id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, nombre TEXT NOT NULL, telefono TEXT NOT NULL)")
+        db.execSQL("CREATE TABLE IF NOT EXISTS Recordatorio (id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, titulo TEXT NOT NULL, fecha INTEGER NOT NULL, repite TEXT NOT NULL, hecho INTEGER NOT NULL)")
+        db.execSQL("CREATE TABLE IF NOT EXISTS Tarea (id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, pedidoId INTEGER NOT NULL, texto TEXT NOT NULL, hecha INTEGER NOT NULL)")
+    }
+}
+
+/** Pasos que se crean solos al abrir un pedido, según la máquina. */
+fun pasosDe(proceso: String): List<String> = when (proceso) {
+    "Láser" -> listOf("Diseño aprobado", "Corte / grabado", "Acabado", "Empaque")
+    "Resina" -> listOf("Archivo y soportes", "Impresión", "Lavado", "Curado", "Quitar soportes", "Empaque")
+    "Filamento" -> listOf("Archivo", "Impresión", "Quitar soportes", "Acabado", "Empaque")
+    else -> listOf("Diseño aprobado", "Corte", "Depilado", "Transfer y colocación", "Empaque")
 }
 
 /** Tarifas editables (en pesos). key, etiqueta, valor inicial. */

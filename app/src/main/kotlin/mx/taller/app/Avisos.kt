@@ -1,0 +1,50 @@
+package mx.taller.app
+
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.app.PendingIntent
+import android.content.Context
+import android.content.Intent
+import androidx.work.CoroutineWorker
+import androidx.work.WorkerParameters
+import kotlinx.coroutines.flow.first
+
+/** Revisa cada 12 h entregas, cobros y recordatorios y avisa con una notificación del teléfono. */
+class AvisosWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(ctx, params) {
+    override suspend fun doWork(): Result {
+        val dao = TallerDb.get(applicationContext).dao()
+        val pedidos = dao.pedidos().first()
+        val pagado = dao.pagos().first().groupBy { it.pedidoId }.mapValues { e -> e.value.sumOf { it.montoCents } }
+        val finDeHoy = inicioDeDia() + DIA
+
+        val entregas = pedidos.count { it.estado != Estados.ENTREGADO && (it.entrega ?: Long.MAX_VALUE) < finDeHoy }
+        val cobros = pedidos.count {
+            (it.estado == Estados.LISTO || it.estado == Estados.ENTREGADO) && it.precioCents - (pagado[it.id] ?: 0L) > 0
+        }
+        val recordatorios = dao.recordatorios().first().filter { !it.hecho && it.fecha < finDeHoy }
+
+        val partes = buildList {
+            if (entregas > 0) add("$entregas entrega(s) para hoy o atrasadas")
+            if (cobros > 0) add("$cobros cobro(s) pendiente(s)")
+            recordatorios.take(3).forEach { add(it.titulo) }
+        }
+        if (partes.isEmpty()) return Result.success()
+
+        val nm = applicationContext.getSystemService(NotificationManager::class.java)
+        nm.createNotificationChannel(NotificationChannel("avisos", "Avisos del taller", NotificationManager.IMPORTANCE_DEFAULT))
+        val abrir = PendingIntent.getActivity(
+            applicationContext, 0, Intent(applicationContext, MainActivity::class.java),
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+        )
+        val n = android.app.Notification.Builder(applicationContext, "avisos")
+            .setSmallIcon(android.R.drawable.ic_dialog_info)
+            .setContentTitle("Taller")
+            .setContentText(partes.joinToString(" · "))
+            .setStyle(android.app.Notification.BigTextStyle().bigText(partes.joinToString("\n")))
+            .setContentIntent(abrir)
+            .setAutoCancel(true)
+            .build()
+        nm.notify(1, n)
+        return Result.success()
+    }
+}

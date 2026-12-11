@@ -3,18 +3,29 @@ package mx.taller.app
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.*
-import androidx.compose.runtime.Composable
+import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 
 @Composable
-fun HoyScreen(pedidos: List<PedidoUi>, gastos: List<Gasto>, pagos: List<Pago>, irA: (String) -> Unit) {
+fun HoyScreen(
+    pedidos: List<PedidoUi>, gastos: List<Gasto>, pagos: List<Pago>, recordatorios: List<Recordatorio>,
+    vm: TallerViewModel, avisar: (String, () -> Unit) -> Unit, irA: (String) -> Unit,
+) {
     val activos = pedidos.filter { it.pedido.estado != Estados.ENTREGADO }
     val porCobrar = pedidos.sumOf { it.saldo }
     val mes = inicioDeMes()
     val ganancia = pagos.filter { it.fecha >= mes }.sumOf { it.montoCents } -
         gastos.filter { it.fecha >= mes }.sumOf { it.montoCents }
+    val finDeHoy = inicioDeDia() + DIA
+    val paraHoy = activos.filter { (it.pedido.entrega ?: Long.MAX_VALUE) < finDeHoy }
+    val pendientes = recordatorios.filter { !it.hecho }
+
+    var titulo by remember { mutableStateOf("") }
+    var dias by remember { mutableStateOf("0") }
+    var repite by remember { mutableStateOf("") }
 
     Pantalla("Hoy") {
         item {
@@ -26,14 +37,50 @@ fun HoyScreen(pedidos: List<PedidoUi>, gastos: List<Gasto>, pagos: List<Pago>, i
         item {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween,
                 modifier = Modifier.fillMaxWidth()) {
-                Text("Pedidos en curso (${activos.size})", style = MaterialTheme.typography.titleMedium)
-                Button(onClick = { irA("COTIZAR") }) { Text("Nueva cotización") }
+                Text("Entregas de hoy y atrasadas (${paraHoy.size})", style = MaterialTheme.typography.titleMedium)
+                Button(onClick = { irA("COTIZAR") }) { Text("Cotizar") }
             }
         }
-        if (activos.isEmpty()) item {
-            Text("No hay pedidos pendientes. Empieza cotizando un trabajo.",
-                color = MaterialTheme.colorScheme.onSurfaceVariant)
+        if (paraHoy.isEmpty()) item {
+            Text("Nada vence hoy.", color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
-        items(activos, key = { it.pedido.id }) { PedidoTarjeta(it, acciones = null) }
+        items(paraHoy, key = { "e${it.pedido.id}" }) { PedidoTarjeta(it, acciones = null) }
+
+        item { Text("Recordatorios", style = MaterialTheme.typography.titleMedium) }
+        if (pendientes.isEmpty()) item { Text("Sin recordatorios.", color = MaterialTheme.colorScheme.onSurfaceVariant) }
+        items(pendientes, key = { "r${it.id}" }) { r ->
+            val vencido = r.fecha < finDeHoy
+            Tarjeta {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text(r.titulo, fontWeight = FontWeight.SemiBold)
+                        Text((if (vencido) "Hoy o atrasado · " else "") + r.fecha.fechaCorta() +
+                            (if (r.repite.isNotBlank()) " · se repite ${r.repite.lowercase()}" else ""),
+                            color = if (vencido) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                    FilledTonalButton(onClick = {
+                        vm.completarRecordatorio(r)
+                        avisar("Hecho: ${r.titulo}") { vm.restaurarRecordatorio(r) }
+                    }) { Text("Hecho") }
+                    TextButton(onClick = { vm.borrarRecordatorio(r.id) }) { Text("Quitar") }
+                }
+            }
+        }
+        item {
+            Tarjeta {
+                Text("Nuevo recordatorio", fontWeight = FontWeight.SemiBold)
+                Campo("Qué hay que hacer (cobro, limpieza, pedir material…)", titulo, { titulo = it }, Modifier.fillMaxWidth(), decimal = false)
+                Campo("¿En cuántos días? (0 = hoy)", dias, { dias = it }, Modifier.fillMaxWidth())
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    listOf("" to "No se repite", "Semanal" to "Semanal", "Mensual" to "Mensual").forEach { (v, et) ->
+                        FilterChip(selected = repite == v, onClick = { repite = v }, label = { Text(et) })
+                    }
+                }
+                Button(enabled = titulo.isNotBlank(), onClick = {
+                    vm.agregarRecordatorio(titulo.trim(), dias.num().toInt().coerceAtLeast(0), repite)
+                    titulo = ""; dias = "0"
+                }) { Text("Guardar recordatorio") }
+            }
+        }
     }
 }

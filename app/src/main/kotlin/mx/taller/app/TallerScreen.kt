@@ -11,6 +11,8 @@ import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import androidx.work.OneTimeWorkRequestBuilder
+import androidx.work.WorkManager
 import org.json.JSONArray
 import java.net.HttpURLConnection
 import java.net.URL
@@ -58,6 +60,16 @@ fun TallerScreen(s: Map<String, Double>, vm: TallerViewModel) {
                         if (nuevo.isNotBlank()) vm.guardarTarifa(t.key, nuevo.num())
                     }, Modifier.fillMaxWidth())
                 }
+            }
+        }
+        item { Text("Avisos", style = MaterialTheme.typography.titleMedium) }
+        item {
+            Tarjeta {
+                Text("La app revisa cada 12 h entregas de hoy, cobros pendientes y recordatorios, y te avisa con una notificación.",
+                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+                OutlinedButton(onClick = {
+                    WorkManager.getInstance(ctx).enqueue(OneTimeWorkRequestBuilder<AvisosWorker>().build())
+                }) { Text("Probar aviso ahora") }
             }
         }
         item { Text("Actualizaciones", style = MaterialTheme.typography.titleMedium) }

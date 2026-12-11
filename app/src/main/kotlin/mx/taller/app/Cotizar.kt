@@ -35,6 +35,8 @@ fun CotizarScreen(
     var cliente by remember { mutableStateOf("") }
     var descripcion by remember { mutableStateOf("") }
     var anticipo by remember { mutableStateOf("") }
+    var telefono by remember { mutableStateOf("") }
+    var dias by remember { mutableStateOf("") }
 
     fun v(k: String) = (campos[k] ?: "").num()
     fun r(k: String) = s.getValue(k) // pesos
@@ -87,6 +89,8 @@ fun CotizarScreen(
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Campo("Cliente", cliente, { cliente = it }, Modifier.fillMaxWidth(), decimal = false)
                 Campo("Descripción del trabajo", descripcion, { descripcion = it }, Modifier.fillMaxWidth(), decimal = false)
+                Campo("Teléfono / WhatsApp (opcional)", telefono, { telefono = it }, Modifier.fillMaxWidth(), decimal = false)
+                Campo("Entrega en (días, opcional)", dias, { dias = it }, Modifier.fillMaxWidth())
                 Campo("Anticipo ($)", anticipo, { anticipo = it }, Modifier.fillMaxWidth())
                 Button(
                     enabled = q.total > 0 && cliente.isNotBlank(),
@@ -95,12 +99,13 @@ fun CotizarScreen(
                         val pedido = Pedido(
                             cliente = cliente.trim(), descripcion = descripcion.trim(), proceso = proceso.etiqueta,
                             piezas = q.piezas, costoCents = q.costoTotal, precioCents = q.total,
+                            entrega = if (dias.isBlank()) null else inicioDeDia() + dias.num().toLong() * DIA,
                         )
                         val anticipoCents = Math.round(anticipo.num() * 100)
-                        vm.crearPedido(pedido, anticipoCents) { id ->
+                        vm.crearPedido(pedido, anticipoCents, telefono.trim()) { id ->
                             avisar("Pedido creado") { vm.deshacerPedido(id) }
                         }
-                        cliente = ""; descripcion = ""; anticipo = ""; campos.clear()
+                        cliente = ""; descripcion = ""; anticipo = ""; telefono = ""; dias = ""; campos.clear()
                         alCrear()
                     },
                 ) { Text("Crear pedido") }
