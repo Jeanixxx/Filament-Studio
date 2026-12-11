@@ -1,0 +1,89 @@
+package mx.taller.app
+
+import android.content.Intent
+import android.net.Uri
+import androidx.compose.foundation.layout.*
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import org.json.JSONArray
+import java.net.HttpURLConnection
+import java.net.URL
+
+private data class Novedad(val version: Int, val nombre: String, val urlApk: String?, val urlPagina: String)
+
+/** Pregunta a GitHub cuál es la última versión publicada. null = no se pudo consultar. */
+private suspend fun buscarNovedad(): Novedad? = withContext(Dispatchers.IO) {
+    try {
+        val con = URL("https://api.github.com/repos/${BuildConfig.GITHUB_REPO}/releases?per_page=1")
+            .openConnection() as HttpURLConnection
+        con.connectTimeout = 8000; con.readTimeout = 8000
+        con.setRequestProperty("Accept", "application/vnd.github+json")
+        if (con.responseCode != 200) return@withContext null
+        val r = JSONArray(con.inputStream.bufferedReader().readText()).optJSONObject(0) ?: return@withContext null
+        val tag = r.getString("tag_name")
+        val assets = r.optJSONArray("assets")
+        var apk: String? = null
+        if (assets != null) for (i in 0 until assets.length()) {
+            val a = assets.getJSONObject(i)
+            if (a.getString("name").endsWith(".apk")) apk = a.getString("browser_download_url")
+        }
+        Novedad(tag.substringAfterLast('.').toIntOrNull() ?: 0, tag, apk, r.getString("html_url"))
+    } catch (e: Exception) { null }
+}
+
+@Composable
+fun TallerScreen(s: Map<String, Double>, vm: TallerViewModel) {
+    val ctx = LocalContext.current
+    val scope = rememberCoroutineScope()
+    var estado by remember { mutableStateOf("") }
+    var novedad by remember { mutableStateOf<Novedad?>(null) }
+    val textos = remember { mutableStateMapOf<String, String>() }
+
+    fun abrir(url: String) = ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
+
+    Pantalla("Taller") {
+        item { Text("Tarifas y materiales", style = MaterialTheme.typography.titleMedium) }
+        item {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Tarifas.lista.forEach { t ->
+                    val actual = textos[t.key] ?: s.getValue(t.key).toString().removeSuffix(".0")
+                    Campo(t.etiqueta, actual, { nuevo ->
+                        textos[t.key] = nuevo
+                        if (nuevo.isNotBlank()) vm.guardarTarifa(t.key, nuevo.num())
+                    }, Modifier.fillMaxWidth())
+                }
+            }
+        }
+        item { Text("Actualizaciones", style = MaterialTheme.typography.titleMedium) }
+        item {
+            Tarjeta {
+                Text("Versión instalada: ${BuildConfig.VERSION_NAME}")
+                if (estado.isNotBlank()) Text(estado, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Button(onClick = {
+                    estado = "Buscando…"
+                    scope.launch {
+                        val n = buscarNovedad()
+                        novedad = n
+                        estado = when {
+                            n == null -> "No se pudo consultar (sin internet o repositorio privado)."
+                            n.version > BuildConfig.VERSION_CODE -> "Hay una versión nueva: ${n.nombre}"
+                            else -> "Ya tienes la última versión."
+                        }
+                    }
+                }) { Text("Buscar actualización") }
+                val n = novedad
+                if (n != null && n.version > BuildConfig.VERSION_CODE) {
+                    FilledTonalButton(onClick = { abrir(n.urlApk ?: n.urlPagina) }) { Text("Descargar e instalar") }
+                    Text("Se instala encima de esta: tus pedidos y gastos se conservan.",
+                        color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
+        }
+    }
+}
