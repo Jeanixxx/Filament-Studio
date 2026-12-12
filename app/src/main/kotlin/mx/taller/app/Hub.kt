@@ -1,23 +1,45 @@
 package mx.taller.app
 
-import androidx.compose.foundation.horizontalScroll
+import androidx.activity.compose.BackHandler
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 
-private val secciones = listOf("Inventario", "Mantenimiento", "Fallas", "Redes", "Ferias", "Ideas", "Reporte", "Ajustes")
+private class Mosaico(val clave: String, val icono: ImageVector, val detalle: String, val alerta: Boolean)
 
-/** La pestaña Taller agrupa los módulos de apoyo. */
+/** La pestaña Taller es un menú de mosaicos; al tocar uno se abre su sección con «‹ Taller» para volver. */
 @Composable
 fun TallerScreen(
     s: Map<String, Double>, vm: TallerViewModel, avisar: (String, () -> Unit) -> Unit,
     pedidos: List<PedidoUi>, pagos: List<Pago>, gastos: List<Gasto>,
 ) {
-    var seccion by remember { mutableStateOf("Inventario") }
+    var seccion by rememberSaveable { mutableStateOf<String?>(null) }
     val materiales by vm.materiales.collectAsStateWithLifecycle()
     val proveedores by vm.proveedores.collectAsStateWithLifecycle()
     val mantenimientos by vm.mantenimientos.collectAsStateWithLifecycle()
@@ -29,23 +51,87 @@ fun TallerScreen(
     val ideas by vm.ideas.collectAsStateWithLifecycle()
     val disenos by vm.disenos.collectAsStateWithLifecycle()
 
-    Column(Modifier.fillMaxSize()) {
-        Row(
-            Modifier.statusBarsPadding().horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 8.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            secciones.forEach { n -> FilterChip(selected = n == seccion, onClick = { seccion = n }, label = { Text(n) }) }
+    BackHandler(enabled = seccion != null) { seccion = null }
+
+    AnimatedContent(
+        targetState = seccion,
+        transitionSpec = {
+            if (targetState != null)
+                (slideInHorizontally(tween(300)) { it / 4 } + fadeIn(tween(240))) togetherWith
+                    (slideOutHorizontally(tween(220)) { -it / 6 } + fadeOut(tween(140)))
+            else
+                (slideInHorizontally(tween(300)) { -it / 6 } + fadeIn(tween(240))) togetherWith
+                    (slideOutHorizontally(tween(220)) { it / 4 } + fadeOut(tween(140)))
+        },
+        label = "taller",
+    ) { sec ->
+        if (sec == null) {
+            val (ini, fin) = rangoMes(0)
+            val hoyFin = inicioDeDia() + DIA
+            val bajos = materiales.count { it.stock <= it.minimo }
+            val tocan = mantenimientos.count { horasDeUso(it, pedidos) >= it.cadaHoras }
+            val perdido = fallas.filter { it.fecha in ini until fin }.sumOf { it.costoCents }
+            val publicar = publicaciones.count { it.estado != Contenido.PUBLICADO && it.fecha < hoyFin }
+            val ventas = pedidos.filter { it.pedido.creado in ini until fin }.sumOf { it.pedido.precioCents }
+            val meta = Math.round(s.getValue("meta_mes") * 100)
+            val pct = if (meta > 0) (ventas * 100 / meta).toInt() else 0
+
+            val mosaicos = listOf(
+                Mosaico("Inventario", Icons.Default.AccountBox, if (bajos > 0) "$bajos por comprar" else "Todo en orden", bajos > 0),
+                Mosaico("Mantenimiento", Icons.Default.Build, if (tocan > 0) "$tocan por hacer" else "Al corriente", tocan > 0),
+                Mosaico("Fallas", Icons.Default.Warning, "Perdido: ${perdido.money()}", false),
+                Mosaico("Redes", Icons.Default.Share, if (publicar > 0) "$publicar para hoy" else "Sin pendientes", publicar > 0),
+                Mosaico("Ferias", Icons.Default.Place, "${ferias.size} registradas", false),
+                Mosaico("Ideas", Icons.Default.Star, "${ideas.size} ideas · ${disenos.size} archivos", false),
+                Mosaico("Reporte", Icons.Default.Info, "Meta del mes: $pct %", false),
+                Mosaico("Ajustes", Icons.Default.Settings, "Tarifas, respaldo y avisos", false),
+            )
+            Pantalla("Taller", subtitulo = "Todo lo que apoya tus pedidos") {
+                items(mosaicos.chunked(2), key = { fila -> fila.first().clave }) { fila ->
+                    Row(horizontalArrangement = Arrangement.spacedBy(14.dp), modifier = Modifier.fillMaxWidth()) {
+                        fila.forEach { m -> TarjetaMosaico(m, Modifier.weight(1f)) { seccion = m.clave } }
+                        if (fila.size == 1) Spacer(Modifier.weight(1f))
+                    }
+                }
+            }
+        } else {
+            CompositionLocalProvider(LocalAtras provides { seccion = null }) {
+                when (sec) {
+                    "Inventario" -> InventarioScreen(materiales, proveedores, vm, avisar)
+                    "Mantenimiento" -> MantenimientoScreen(mantenimientos, pedidos, vm, avisar)
+                    "Fallas" -> FallasScreen(fallas, vm, avisar)
+                    "Redes" -> RedesScreen(publicaciones, textos, promociones, vm, avisar)
+                    "Ferias" -> FeriasScreen(ferias, vm, avisar)
+                    "Ideas" -> IdeasScreen(ideas, disenos, vm, avisar)
+                    "Reporte" -> ReporteScreen(s, pedidos, pagos, gastos, fallas, ferias)
+                    else -> AjustesScreen(s, vm, avisar)
+                }
+            }
         }
-        Box(Modifier.weight(1f)) {
-            when (seccion) {
-                "Inventario" -> InventarioScreen(materiales, proveedores, vm, avisar)
-                "Mantenimiento" -> MantenimientoScreen(mantenimientos, pedidos, vm, avisar)
-                "Fallas" -> FallasScreen(fallas, vm, avisar)
-                "Redes" -> RedesScreen(publicaciones, textos, promociones, vm, avisar)
-                "Ferias" -> FeriasScreen(ferias, vm, avisar)
-                "Ideas" -> IdeasScreen(ideas, disenos, vm, avisar)
-                "Reporte" -> ReporteScreen(s, pedidos, pagos, gastos, fallas, ferias)
-                else -> AjustesScreen(s, vm, avisar)
+    }
+}
+
+@Composable
+private fun TarjetaMosaico(m: Mosaico, modifier: Modifier, alTocar: () -> Unit) {
+    val fuente = remember { MutableInteractionSource() }
+    val forma = RoundedCornerShape(24.dp)
+    val sobre = if (m.alerta) Color.White else MaterialTheme.colorScheme.onSurface
+    val suave = if (m.alerta) Color.White.copy(alpha = 0.8f) else MaterialTheme.colorScheme.onSurfaceVariant
+    Box(
+        modifier.height(138.dp).pulsable(fuente, 0.96f)
+            .shadow(if (m.alerta) 10.dp else 5.dp, forma, ambientColor = Color(0xFF1E4A7A), spotColor = Color(0xFF1E4A7A))
+            .clip(forma)
+            .background(if (m.alerta) GradDestacado else androidx.compose.ui.graphics.Brush.linearGradient(listOf(MaterialTheme.colorScheme.surface, MaterialTheme.colorScheme.surface)))
+            .clickable(interactionSource = fuente, indication = null, onClick = alTocar)
+            .padding(16.dp),
+    ) {
+        Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.SpaceBetween) {
+            BurbujaIcono(if (m.alerta) Color.White.copy(alpha = 0.18f) else MaterialTheme.colorScheme.primary.copy(alpha = 0.12f)) {
+                Icon(m.icono, contentDescription = null, tint = if (m.alerta) Color.White else MaterialTheme.colorScheme.primary)
+            }
+            Column {
+                Text(m.clave, color = sobre, fontSize = 17.sp, fontWeight = FontWeight.Bold)
+                Text(m.detalle, color = suave, fontSize = 13.sp, maxLines = 2)
             }
         }
     }

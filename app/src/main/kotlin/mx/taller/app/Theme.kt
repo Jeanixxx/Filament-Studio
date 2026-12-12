@@ -11,6 +11,7 @@ private val Claro = lightColorScheme(
     background = Color(0xFFF6F8FB), surface = Color.White,
     onBackground = Color(0xFF17212F), onSurface = Color(0xFF17212F),
     onSurfaceVariant = Color(0xFF55606F), outline = Color(0xFFD5DAE1),
+    primaryContainer = Color(0xFFDCE8F7), secondaryContainer = Color(0xFFFDF0CC),
 )
 private val Oscuro = darkColorScheme(
     primary = Color(0xFF6FA8E8), onPrimary = Color(0xFF0B1B2E),

@@ -30,11 +30,11 @@ fun HoyScreen(
     var dias by remember { mutableStateOf("0") }
     var repite by remember { mutableStateOf("") }
 
-    Pantalla("Hoy") {
+    Pantalla("Hoy", subtitulo = System.currentTimeMillis().fechaCorta().replaceFirstChar { it.uppercase() }) {
         item {
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 Dato("Por cobrar", porCobrar.money(), Modifier.weight(1f))
-                Dato("Ganancia del mes", ganancia.money(), Modifier.weight(1f))
+                Dato("Ganancia del mes", ganancia.money(), Modifier.weight(1f), destacado = true)
             }
         }
         item {

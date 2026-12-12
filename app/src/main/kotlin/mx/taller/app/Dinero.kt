@@ -45,7 +45,7 @@ fun DineroScreen(
                 Dato("Gastos", egresos.money(), Modifier.weight(1f))
             }
         }
-        item { Dato("Balance (ingresos − gastos)", (ingresos - egresos).money()) }
+        item { Dato("Balance (ingresos − gastos)", (ingresos - egresos).money(), destacado = true) }
 
         item { Text("Por máquina (pedidos del mes)", style = MaterialTheme.typography.titleMedium) }
         item {
