@@ -13,7 +13,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 @Composable
 fun HoyScreen(
     pedidos: List<PedidoUi>, gastos: List<Gasto>, pagos: List<Pago>, recordatorios: List<Recordatorio>,
-    vm: TallerViewModel, avisar: (String, () -> Unit) -> Unit, irA: (String) -> Unit,
+    vm: TallerViewModel, avisar: (String, () -> Unit) -> Unit, irA: (String) -> Unit, irSeccion: (String) -> Unit,
 ) {
     val activos = pedidos.filter { it.pedido.estado != Estados.ENTREGADO }
     val porCobrar = pedidos.sumOf { it.saldo }
@@ -24,6 +24,11 @@ fun HoyScreen(
     val paraHoy = activos.filter { (it.pedido.entrega ?: Long.MAX_VALUE) < finDeHoy }
     val pendientes = recordatorios.filter { !it.hecho }
     val publicaciones by vm.publicaciones.collectAsStateWithLifecycle()
+    val prospectos by vm.prospectos.collectAsStateWithLifecycle()
+    val ahora = System.currentTimeMillis()
+    val tocaEscribir = prospectos.filter {
+        (it.proximo ?: Long.MAX_VALUE) <= ahora && !it.noContactar && it.etapa != taller.Etapas.PERDIDO
+    }
     val paraPublicar = publicaciones.filter { it.estado != Contenido.PUBLICADO && it.fecha < finDeHoy }
 
     var titulo by remember { mutableStateOf("") }
@@ -49,6 +54,16 @@ fun HoyScreen(
         }
         items(paraHoy, key = { "e${it.pedido.id}" }) { PedidoTarjeta(it, acciones = null) }
 
+        if (tocaEscribir.isNotEmpty()) {
+            item {
+                Tarjeta {
+                    Text("Te toca escribir a ${tocaEscribir.size} cliente(s)", fontWeight = FontWeight.Bold)
+                    Text(tocaEscribir.take(4).joinToString(", ") { it.nombre.substringBefore(' ') },
+                        color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Button(onClick = { irSeccion("Seguimiento") }) { Text("Abrir seguimiento") }
+                }
+            }
+        }
         if (paraPublicar.isNotEmpty()) {
             item { Text("Publicar hoy (${paraPublicar.size})", style = MaterialTheme.typography.titleMedium) }
             items(paraPublicar, key = { "p${it.id}" }) { p ->

@@ -8,6 +8,9 @@ import android.content.Intent
 import androidx.work.CoroutineWorker
 import androidx.work.WorkerParameters
 import kotlinx.coroutines.flow.first
+import taller.Cadencia
+import taller.Etapas
+import java.time.ZoneId
 
 /** Revisa cada 12 h entregas, cobros y recordatorios y avisa con una notificación del teléfono. */
 class AvisosWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(ctx, params) {
@@ -56,6 +59,31 @@ class AvisosWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(ctx
             .setAutoCancel(true)
             .build()
         nm.notify(1, n)
+        return Result.success()
+    }
+}
+
+/** Cada 3 h avisa a quién le toca escribir, solo entre las 9:00 y las 20:00. */
+class SeguimientoWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(ctx, params) {
+    override suspend fun doWork(): Result {
+        val ahora = System.currentTimeMillis()
+        if (!Cadencia.dentroDeHorario(ahora, ZoneId.systemDefault())) return Result.success()
+        val toca = TallerDb.get(applicationContext).dao().prospectos().first()
+            .filter { (it.proximo ?: Long.MAX_VALUE) <= ahora && !it.noContactar && it.etapa != Etapas.PERDIDO }
+        if (toca.isEmpty()) return Result.success()
+
+        val nm = applicationContext.getSystemService(NotificationManager::class.java)
+        nm.createNotificationChannel(NotificationChannel("seguimiento", "Seguimiento de clientes", NotificationManager.IMPORTANCE_DEFAULT))
+        val abrir = PendingIntent.getActivity(
+            applicationContext, 1, Intent(applicationContext, MainActivity::class.java),
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+        )
+        val nombres = toca.take(4).joinToString(", ") { it.nombre.substringBefore(' ') } + if (toca.size > 4) "…" else ""
+        nm.notify(2, android.app.Notification.Builder(applicationContext, "seguimiento")
+            .setSmallIcon(android.R.drawable.ic_dialog_info)
+            .setContentTitle("Te toca escribir a ${toca.size} cliente(s)")
+            .setContentText(nombres)
+            .setContentIntent(abrir).setAutoCancel(true).build())
         return Result.success()
     }
 }

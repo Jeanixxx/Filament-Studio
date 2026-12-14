@@ -23,6 +23,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -46,6 +47,7 @@ private enum class Destino(val etiqueta: String, val icono: ImageVector) {
 @Composable
 fun TallerApp(vm: TallerViewModel = viewModel()) {
     var destino by remember { mutableStateOf(Destino.HOY) }
+    var seccionTaller by rememberSaveable { mutableStateOf<String?>(null) }
     val snackbar = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
 
@@ -91,11 +93,12 @@ fun TallerApp(vm: TallerViewModel = viewModel()) {
                 label = "pestana",
             ) { d ->
                 when (d) {
-                    Destino.HOY -> HoyScreen(pedidos, gastos, pagos, recordatorios, vm, avisar, irA = { destino = Destino.valueOf(it) })
+                    Destino.HOY -> HoyScreen(pedidos, gastos, pagos, recordatorios, vm, avisar,
+                        irA = { destino = Destino.valueOf(it) }, irSeccion = { seccionTaller = it; destino = Destino.TALLER })
                     Destino.PEDIDOS -> PedidosScreen(pedidos, clientes, tareas, vm, avisar)
                     Destino.COTIZAR -> CotizarScreen(settings, vm, avisar, alCrear = { destino = Destino.PEDIDOS })
                     Destino.DINERO -> DineroScreen(pedidos, pagos, gastos, gastosFijos, vm, avisar)
-                    Destino.TALLER -> TallerScreen(settings, vm, avisar, pedidos, pagos, gastos)
+                    Destino.TALLER -> TallerScreen(settings, vm, avisar, pedidos, pagos, gastos, seccionTaller) { seccionTaller = it }
                 }
             }
         }

@@ -13,6 +13,9 @@ import java.time.LocalDate
 import java.time.ZoneId
 import java.util.Date
 import java.util.Locale
+import taller.Cadencia
+import taller.Calor
+import taller.Etapas
 
 const val DIA = 86_400_000L
 
@@ -63,6 +66,7 @@ class TallerViewModel(app: Application) : AndroidViewModel(app) {
     val publicaciones = dao.publicaciones().estado(emptyList())
     val textos = dao.textos().estado(emptyList())
     val promociones = dao.promociones().estado(emptyList())
+    val prospectos = dao.prospectos().estado(emptyList())
     val tareas = dao.tareas().estado(emptyList())
     val pedidos = combine(dao.pedidos(), dao.pagos()) { ps, pgs ->
         val pagado = pgs.groupBy { it.pedidoId }.mapValues { e -> e.value.sumOf { it.montoCents } }
@@ -174,4 +178,49 @@ class TallerViewModel(app: Application) : AndroidViewModel(app) {
     fun borrar(t: Texto) = viewModelScope.launch { dao.borrarTexto(t.id) }
     fun guardar(p: Promocion) = viewModelScope.launch { dao.guardarPromocion(p) }
     fun borrar(p: Promocion) = viewModelScope.launch { dao.borrarPromocion(p.id) }
+
+    // ----- Seguimiento de prospectos -----
+    private val zona get() = ZoneId.systemDefault()
+
+    fun guardar(p: Prospecto) = viewModelScope.launch { dao.guardarProspecto(p) }
+    fun borrar(p: Prospecto) = viewModelScope.launch { dao.borrarProspecto(p.id) }
+
+    /** Alta: calcula solo cuándo toca el primer toque. */
+    fun agregarProspecto(p: Prospecto) = viewModelScope.launch {
+        val ahora = System.currentTimeMillis()
+        dao.guardarProspecto(p.copy(cicloInicio = ahora, proximo = Cadencia.proximo(p.etapa, ahora, 0, 0, ahora, zona)))
+    }
+
+    /** «Hecho»: ya enviaste el mensaje. Se registra el toque y se programa el siguiente. */
+    fun hecho(p: Prospecto) = viewModelScope.launch {
+        val ahora = System.currentTimeMillis()
+        val toques = p.toques + 1
+        val sin = if (p.etapa == Etapas.GANADO) p.sinRespuesta else p.sinRespuesta + 1
+        val prox = Cadencia.proximo(p.etapa, p.cicloInicio, toques, sin, ahora, zona)
+        val seEnfria = prox == null && p.etapa in Etapas.abiertas
+        dao.guardarProspecto(p.copy(
+            toques = toques, sinRespuesta = sin, ultimoContacto = ahora, proximo = prox,
+            calor = if (seEnfria) Calor.FRIO else p.calor,
+        ))
+    }
+
+    /** Contestó: el contador de «sin respuesta» vuelve a 0. */
+    fun respondio(p: Prospecto) = viewModelScope.launch {
+        dao.guardarProspecto(p.copy(sinRespuesta = 0, ultimoContacto = System.currentTimeMillis(), calor = Calor.CALIENTE))
+    }
+
+    fun posponer(p: Prospecto, opcion: String) = viewModelScope.launch {
+        dao.guardarProspecto(p.copy(proximo = Cadencia.posponer(opcion, System.currentTimeMillis(), zona)))
+    }
+
+    /** Cambiar de etapa reinicia la cadencia (Ganado activa el post-venta; Perdido guarda el motivo). */
+    fun cambiarEtapa(p: Prospecto, etapa: String, motivo: String = "") = viewModelScope.launch {
+        val ahora = System.currentTimeMillis()
+        dao.guardarProspecto(p.copy(
+            etapa = etapa, cicloInicio = ahora, toques = 0, sinRespuesta = 0,
+            proximo = Cadencia.proximo(etapa, ahora, 0, 0, ahora, zona),
+            calor = when (etapa) { Etapas.GANADO -> Calor.CALIENTE; Etapas.PERDIDO -> Calor.FRIO; else -> p.calor },
+            motivoPerdida = if (etapa == Etapas.PERDIDO) motivo else "",
+        ))
+    }
 }

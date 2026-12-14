@@ -38,8 +38,9 @@ private class Mosaico(val clave: String, val icono: ImageVector, val detalle: St
 fun TallerScreen(
     s: Map<String, Double>, vm: TallerViewModel, avisar: (String, () -> Unit) -> Unit,
     pedidos: List<PedidoUi>, pagos: List<Pago>, gastos: List<Gasto>,
+    seccion: String?, alCambiarSeccion: (String?) -> Unit,
 ) {
-    var seccion by rememberSaveable { mutableStateOf<String?>(null) }
+    val prospectos by vm.prospectos.collectAsStateWithLifecycle()
     val materiales by vm.materiales.collectAsStateWithLifecycle()
     val proveedores by vm.proveedores.collectAsStateWithLifecycle()
     val mantenimientos by vm.mantenimientos.collectAsStateWithLifecycle()
@@ -51,7 +52,7 @@ fun TallerScreen(
     val ideas by vm.ideas.collectAsStateWithLifecycle()
     val disenos by vm.disenos.collectAsStateWithLifecycle()
 
-    BackHandler(enabled = seccion != null) { seccion = null }
+    BackHandler(enabled = seccion != null) { alCambiarSeccion(null) }
 
     AnimatedContent(
         targetState = seccion,
@@ -69,16 +70,19 @@ fun TallerScreen(
             val (ini, fin) = rangoMes(0)
             val hoyFin = inicioDeDia() + DIA
             val bajos = materiales.count { it.stock <= it.minimo }
-            val tocan = mantenimientos.count { horasDeUso(it, pedidos) >= it.cadaHoras }
+            val tocanMant = mantenimientos.count { horasDeUso(it, pedidos) >= it.cadaHoras }
             val perdido = fallas.filter { it.fecha in ini until fin }.sumOf { it.costoCents }
             val publicar = publicaciones.count { it.estado != Contenido.PUBLICADO && it.fecha < hoyFin }
             val ventas = pedidos.filter { it.pedido.creado in ini until fin }.sumOf { it.pedido.precioCents }
             val meta = Math.round(s.getValue("meta_mes") * 100)
             val pct = if (meta > 0) (ventas * 100 / meta).toInt() else 0
 
+            val ahora = System.currentTimeMillis()
+            val tocan = prospectos.count { (it.proximo ?: Long.MAX_VALUE) <= ahora && !it.noContactar && it.etapa != taller.Etapas.PERDIDO }
             val mosaicos = listOf(
+                Mosaico("Seguimiento", Icons.Default.Phone, if (tocan > 0) "Te toca escribir a $tocan" else "${prospectos.size} prospectos", tocan > 0),
                 Mosaico("Inventario", Icons.Default.AccountBox, if (bajos > 0) "$bajos por comprar" else "Todo en orden", bajos > 0),
-                Mosaico("Mantenimiento", Icons.Default.Build, if (tocan > 0) "$tocan por hacer" else "Al corriente", tocan > 0),
+                Mosaico("Mantenimiento", Icons.Default.Build, if (tocanMant > 0) "$tocanMant por hacer" else "Al corriente", tocanMant > 0),
                 Mosaico("Fallas", Icons.Default.Warning, "Perdido: ${perdido.money()}", false),
                 Mosaico("Redes", Icons.Default.Share, if (publicar > 0) "$publicar para hoy" else "Sin pendientes", publicar > 0),
                 Mosaico("Ferias", Icons.Default.Place, "${ferias.size} registradas", false),
@@ -89,14 +93,15 @@ fun TallerScreen(
             Pantalla("Taller", subtitulo = "Todo lo que apoya tus pedidos") {
                 items(mosaicos.chunked(2), key = { fila -> fila.first().clave }) { fila ->
                     Row(horizontalArrangement = Arrangement.spacedBy(14.dp), modifier = Modifier.fillMaxWidth()) {
-                        fila.forEach { m -> TarjetaMosaico(m, Modifier.weight(1f)) { seccion = m.clave } }
+                        fila.forEach { m -> TarjetaMosaico(m, Modifier.weight(1f)) { alCambiarSeccion(m.clave) } }
                         if (fila.size == 1) Spacer(Modifier.weight(1f))
                     }
                 }
             }
         } else {
-            CompositionLocalProvider(LocalAtras provides { seccion = null }) {
+            CompositionLocalProvider(LocalAtras provides { alCambiarSeccion(null) }) {
                 when (sec) {
+                    "Seguimiento" -> SeguimientoScreen(prospectos, vm, avisar)
                     "Inventario" -> InventarioScreen(materiales, proveedores, vm, avisar)
                     "Mantenimiento" -> MantenimientoScreen(mantenimientos, pedidos, vm, avisar)
                     "Fallas" -> FallasScreen(fallas, vm, avisar)

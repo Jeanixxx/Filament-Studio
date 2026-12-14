@@ -4,6 +4,8 @@ import android.content.Context
 import androidx.room.*
 import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
+import taller.Calor
+import taller.Etapas
 import kotlinx.coroutines.flow.Flow
 
 @Entity
@@ -174,6 +176,30 @@ data class Promocion(
     val anticipoDias: Int = 30, // cuántos días antes empezar a preparar
 )
 
+/** Persona interesada a la que hay que dar seguimiento por WhatsApp. Tú siempre envías el mensaje. */
+@Entity
+data class Prospecto(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val nombre: String,
+    val whatsapp: String, // 10 dígitos (México) o con lada
+    val producto: String = "",
+    val detalle: String = "",
+    val presupuestoCents: Long = 0,
+    val etapa: String = Etapas.NUEVO,
+    val calor: String = Calor.TIBIO,
+    val ultimoContacto: Long? = null,
+    val proximo: Long? = null, // cuándo toca escribirle
+    val toques: Int = 0, // toques hechos en la etapa actual
+    val sinRespuesta: Int = 0, // toques seguidos sin que conteste (máx. 4)
+    val notas: String = "",
+    val permiso: Boolean = false, // dijo que sí a que le des seguimiento
+    val permisoFecha: Long? = null,
+    val noContactar: Boolean = false,
+    val motivoPerdida: String = "",
+    val cicloInicio: Long = System.currentTimeMillis(), // cuándo empezó la etapa actual
+    val creado: Long = System.currentTimeMillis(),
+)
+
 /** Gasto que se repite cada mes (renta, luz, internet…). */
 @Entity
 data class GastoFijo(
@@ -277,6 +303,11 @@ interface TallerDao {
     @Query("DELETE FROM Promocion WHERE id = :id") suspend fun borrarPromocion(id: Long)
     @Query("DELETE FROM Promocion") suspend fun vaciarPromociones()
 
+    @Query("SELECT * FROM Prospecto ORDER BY proximo IS NULL, proximo") fun prospectos(): Flow<List<Prospecto>>
+    @Insert(onConflict = OnConflictStrategy.REPLACE) suspend fun guardarProspecto(p: Prospecto)
+    @Query("DELETE FROM Prospecto WHERE id = :id") suspend fun borrarProspecto(id: Long)
+    @Query("DELETE FROM Prospecto") suspend fun vaciarProspectos()
+
     @Query("SELECT * FROM GastoFijo ORDER BY concepto") fun gastosFijos(): Flow<List<GastoFijo>>
     @Insert(onConflict = OnConflictStrategy.REPLACE) suspend fun guardarGastoFijo(g: GastoFijo)
     @Query("DELETE FROM GastoFijo WHERE id = :id") suspend fun borrarGastoFijo(id: Long)
@@ -297,7 +328,7 @@ interface TallerDao {
 
 @Database(entities = [Pedido::class, Pago::class, Gasto::class, Setting::class, Cliente::class, Recordatorio::class, Tarea::class, GastoFijo::class,
         Material::class, Proveedor::class, Mantenimiento::class, Falla::class, Feria::class, Idea::class, Diseno::class,
-        Publicacion::class, Texto::class, Promocion::class], version = 5, exportSchema = false)
+        Publicacion::class, Texto::class, Promocion::class, Prospecto::class], version = 6, exportSchema = false)
 abstract class TallerDb : RoomDatabase() {
     abstract fun dao(): TallerDao
 
@@ -305,7 +336,7 @@ abstract class TallerDb : RoomDatabase() {
         @Volatile private var instancia: TallerDb? = null
         fun get(ctx: Context): TallerDb = instancia ?: synchronized(this) {
             instancia ?: Room.databaseBuilder(ctx.applicationContext, TallerDb::class.java, "taller.db")
-                .addMigrations(MIGRACION_1_2, MIGRACION_2_3, MIGRACION_3_4, MIGRACION_4_5)
+                .addMigrations(MIGRACION_1_2, MIGRACION_2_3, MIGRACION_3_4, MIGRACION_4_5, MIGRACION_5_6)
                 .build().also { instancia = it }
         }
     }
@@ -353,6 +384,13 @@ val MIGRACION_4_5 = object : Migration(4, 5) {
         db.execSQL("CREATE TABLE IF NOT EXISTS Publicacion ($pk, titulo TEXT NOT NULL, texto TEXT NOT NULL, plataforma TEXT NOT NULL, estado TEXT NOT NULL, fecha INTEGER NOT NULL, material TEXT NOT NULL)")
         db.execSQL("CREATE TABLE IF NOT EXISTS Texto ($pk, titulo TEXT NOT NULL, contenido TEXT NOT NULL, tipo TEXT NOT NULL)")
         db.execSQL("CREATE TABLE IF NOT EXISTS Promocion ($pk, nombre TEXT NOT NULL, mes INTEGER NOT NULL, dia INTEGER NOT NULL, notas TEXT NOT NULL, anticipoDias INTEGER NOT NULL)")
+    }
+}
+
+/** Fase 5 -> 6: seguimiento de prospectos por WhatsApp. */
+val MIGRACION_5_6 = object : Migration(5, 6) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("CREATE TABLE IF NOT EXISTS Prospecto (id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, nombre TEXT NOT NULL, whatsapp TEXT NOT NULL, producto TEXT NOT NULL, detalle TEXT NOT NULL, presupuestoCents INTEGER NOT NULL, etapa TEXT NOT NULL, calor TEXT NOT NULL, ultimoContacto INTEGER, proximo INTEGER, toques INTEGER NOT NULL, sinRespuesta INTEGER NOT NULL, notas TEXT NOT NULL, permiso INTEGER NOT NULL, permisoFecha INTEGER, noContactar INTEGER NOT NULL, motivoPerdida TEXT NOT NULL, cicloInicio INTEGER NOT NULL, creado INTEGER NOT NULL)")
     }
 }
 

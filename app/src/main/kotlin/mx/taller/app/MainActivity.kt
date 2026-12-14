@@ -29,6 +29,10 @@ class MainActivity : ComponentActivity() {
             "avisos", ExistingPeriodicWorkPolicy.KEEP,
             PeriodicWorkRequestBuilder<AvisosWorker>(12, TimeUnit.HOURS).build(),
         )
+        WorkManager.getInstance(this).enqueueUniquePeriodicWork(
+            "seguimiento", ExistingPeriodicWorkPolicy.KEEP,
+            PeriodicWorkRequestBuilder<SeguimientoWorker>(3, TimeUnit.HOURS).build(),
+        )
         setContent { TallerTheme { TallerApp() } }
     }
 }

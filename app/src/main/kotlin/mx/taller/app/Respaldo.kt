@@ -19,7 +19,7 @@ object Respaldo {
     suspend fun exportar(ctx: Context, uri: Uri) {
         val d = TallerDb.get(ctx).dao()
         val o = JSONObject()
-        o.put("app", "taller"); o.put("version", 5); o.put("fecha", System.currentTimeMillis())
+        o.put("app", "taller"); o.put("version", 6); o.put("fecha", System.currentTimeMillis())
         o.put("pedidos", d.pedidos().first().arr {
             JSONObject().put("id", it.id).put("cliente", it.cliente).put("descripcion", it.descripcion)
                 .put("proceso", it.proceso).put("piezas", it.piezas).put("costo", it.costoCents).put("precio", it.precioCents)
@@ -84,6 +84,15 @@ object Respaldo {
             JSONObject().put("id", it.id).put("nombre", it.nombre).put("mes", it.mes).put("dia", it.dia)
                 .put("notas", it.notas).put("anticipoDias", it.anticipoDias)
         })
+        o.put("prospectos", d.prospectos().first().arr {
+            JSONObject().put("id", it.id).put("nombre", it.nombre).put("whatsapp", it.whatsapp).put("producto", it.producto)
+                .put("detalle", it.detalle).put("presupuesto", it.presupuestoCents).put("etapa", it.etapa).put("calor", it.calor)
+                .put("ultimoContacto", it.ultimoContacto ?: JSONObject.NULL).put("proximo", it.proximo ?: JSONObject.NULL)
+                .put("toques", it.toques).put("sinRespuesta", it.sinRespuesta).put("notas", it.notas)
+                .put("permiso", it.permiso).put("permisoFecha", it.permisoFecha ?: JSONObject.NULL)
+                .put("noContactar", it.noContactar).put("motivoPerdida", it.motivoPerdida)
+                .put("cicloInicio", it.cicloInicio).put("creado", it.creado)
+        })
         o.put("tarifas", d.settings().first().arr { JSONObject().put("key", it.key).put("value", it.value) })
 
         val salida = ctx.contentResolver.openOutputStream(uri, "wt") ?: error("No se pudo abrir el archivo")
@@ -103,7 +112,7 @@ object Respaldo {
             d.vaciarPedidos(); d.vaciarPagos(); d.vaciarGastos(); d.vaciarGastosFijos()
             d.vaciarClientes(); d.vaciarRecordatorios(); d.vaciarTareas(); d.vaciarSettings()
             d.vaciarMateriales(); d.vaciarProveedores(); d.vaciarMantenimientos(); d.vaciarFallas(); d.vaciarFerias(); d.vaciarIdeas(); d.vaciarDisenos()
-            d.vaciarPublicaciones(); d.vaciarTextos(); d.vaciarPromociones()
+            d.vaciarPublicaciones(); d.vaciarTextos(); d.vaciarPromociones(); d.vaciarProspectos()
             o.lista("pedidos").forEach {
                 d.insertarPedido(Pedido(it.getLong("id"), it.getString("cliente"), it.getString("descripcion"),
                     it.getString("proceso"), it.getInt("piezas"), it.getLong("costo"), it.getLong("precio"),
@@ -145,6 +154,18 @@ object Respaldo {
             o.lista("textos").forEach { d.guardarTexto(Texto(it.getLong("id"), it.getString("titulo"), it.getString("contenido"), it.getString("tipo"))) }
             o.lista("promociones").forEach {
                 d.guardarPromocion(Promocion(it.getLong("id"), it.getString("nombre"), it.getInt("mes"), it.getInt("dia"), it.getString("notas"), it.getInt("anticipoDias")))
+            }
+            o.lista("prospectos").forEach {
+                d.guardarProspecto(Prospecto(
+                    id = it.getLong("id"), nombre = it.getString("nombre"), whatsapp = it.getString("whatsapp"),
+                    producto = it.getString("producto"), detalle = it.getString("detalle"),
+                    presupuestoCents = it.getLong("presupuesto"), etapa = it.getString("etapa"), calor = it.getString("calor"),
+                    ultimoContacto = it.largoOpc("ultimoContacto"), proximo = it.largoOpc("proximo"),
+                    toques = it.getInt("toques"), sinRespuesta = it.getInt("sinRespuesta"), notas = it.getString("notas"),
+                    permiso = it.getBoolean("permiso"), permisoFecha = it.largoOpc("permisoFecha"),
+                    noContactar = it.getBoolean("noContactar"), motivoPerdida = it.getString("motivoPerdida"),
+                    cicloInicio = it.getLong("cicloInicio"), creado = it.getLong("creado"),
+                ))
             }
             o.lista("tarifas").forEach { d.guardarSetting(Setting(it.getString("key"), it.getDouble("value"))) }
         }

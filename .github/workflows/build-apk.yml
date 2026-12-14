@@ -29,19 +29,19 @@ jobs:
         run: ./gradlew :app:assembleRelease --no-daemon
 
       - name: Nombrar APK
-        run: cp app/build/outputs/apk/release/app-release.apk Taller-v0.6.${{ github.run_number }}.apk
+        run: cp app/build/outputs/apk/release/app-release.apk Taller-v0.7.${{ github.run_number }}.apk
 
       - uses: actions/upload-artifact@v4
         with:
           name: Taller-apk
-          path: Taller-v0.6.${{ github.run_number }}.apk
+          path: Taller-v0.7.${{ github.run_number }}.apk
 
       - name: Publicar release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v0.6.${{ github.run_number }}
+          tag_name: v0.7.${{ github.run_number }}
           target_commitish: ${{ github.sha }}
-          name: Taller v0.6.${{ github.run_number }}
+          name: Taller v0.7.${{ github.run_number }}
           prerelease: ${{ github.ref != 'refs/heads/main' }}
           generate_release_notes: true
-          files: Taller-v0.6.${{ github.run_number }}.apk
+          files: Taller-v0.7.${{ github.run_number }}.apk
