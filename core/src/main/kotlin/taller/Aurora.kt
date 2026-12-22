@@ -15,7 +15,10 @@ import java.util.Locale
  * (mx.taller.app.AuroraProvider) solo pega estas piezas con la base de datos.
  */
 
-/** Herramienta que el Taller le ofrece a Aurora. [confirmar] es la pregunta que Aurora hace antes de una que escribe. */
+/**
+ * Herramienta que el Taller le ofrece a Aurora. [confirmar] es la pregunta que Aurora hace antes de una que escribe;
+ * Aurora le pone los datos y agrega «en Filament Studio» al final.
+ */
 data class Herramienta(
     val nombre: String,
     val descripcion: String,
@@ -25,7 +28,7 @@ data class Herramienta(
 )
 
 object CatalogoAurora {
-    private const val PEDIDO = "número del pedido o nombre del cliente"
+    private const val PEDIDO = "número del pedido (#12) o nombre del cliente"
 
     val herramientas: List<Herramienta> = listOf(
         // Solo leen: Aurora responde al momento.
@@ -38,19 +41,19 @@ object CatalogoAurora {
         Herramienta("ventas_del_mes", "Cobrado, gastado y ganancia del mes contra la meta", false),
         // Escriben: Aurora pregunta antes con [confirmar].
         Herramienta("registrar_pago", "Anota un pago (abono o liquidación) de un pedido", true,
-            mapOf("pedido" to PEDIDO, "monto" to "pesos"), "¿Anoto en el Taller un pago de {monto} pesos al pedido de {pedido}?"),
+            mapOf("pedido" to PEDIDO, "monto" to "pesos"), "¿Anoto un pago de {monto} pesos al pedido {pedido}?"),
         Herramienta("avanzar_pedido", "Pasa un pedido a su siguiente etapa (Nuevo, En producción, Listo, Entregado)", true,
-            mapOf("pedido" to PEDIDO), "¿Paso el pedido de {pedido} a su siguiente etapa en el Taller?"),
+            mapOf("pedido" to PEDIDO), "¿Paso el pedido {pedido} a su siguiente etapa?"),
         Herramienta("entregar_pedido", "Marca un pedido como entregado (descuenta su material)", true,
-            mapOf("pedido" to PEDIDO), "¿Marco como entregado el pedido de {pedido} en el Taller?"),
+            mapOf("pedido" to PEDIDO), "¿Marco como entregado el pedido {pedido}?"),
         Herramienta("nuevo_recordatorio", "Anota un recordatorio del taller", true,
             mapOf("titulo" to "qué hay que hacer", "cuando" to "hoy, mañana, en 3 días, el viernes o 25/12 (vacío = hoy)"),
-            "¿Anoto en el Taller el recordatorio «{titulo}»?"),
+            "¿Anoto el recordatorio «{titulo}»?"),
         Herramienta("registrar_gasto", "Anota un gasto del taller", true,
             mapOf("concepto" to "en qué se gastó", "monto" to "pesos", "categoria" to "Material, Luz, Renta, Refacciones u Otros (opcional)"),
-            "¿Anoto en el Taller un gasto de {monto} pesos por {concepto}?"),
+            "¿Anoto un gasto de {monto} pesos por {concepto}?"),
         Herramienta("apuntar_idea", "Apunta una idea de producto", true,
-            mapOf("titulo" to "la idea", "nota" to "detalle (opcional)"), "¿Apunto en el Taller la idea «{titulo}»?"),
+            mapOf("titulo" to "la idea", "nota" to "detalle (opcional)"), "¿Apunto la idea «{titulo}»?"),
     )
 
     fun buscar(nombre: String): Herramienta? = herramientas.firstOrNull { it.nombre == nombre }
