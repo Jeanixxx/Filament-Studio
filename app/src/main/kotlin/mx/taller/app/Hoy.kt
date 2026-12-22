@@ -29,6 +29,8 @@ fun HoyScreen(
     val tocaEscribir = prospectos.filter {
         (it.proximo ?: Long.MAX_VALUE) <= ahora && !it.noContactar && it.etapa != taller.Etapas.PERDIDO
     }
+    val deAurora by vm.anotacionesAurora.collectAsStateWithLifecycle()
+    val auroraHoy = deAurora.filter { it.cuando >= inicioDeDia() }
     val paraPublicar = publicaciones.filter { it.estado != Contenido.PUBLICADO && it.fecha < finDeHoy }
 
     var titulo by remember { mutableStateOf("") }
@@ -40,6 +42,23 @@ fun HoyScreen(
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 Dato("Por cobrar", porCobrar.money(), Modifier.weight(1f))
                 Dato("Ganancia del mes", ganancia.money(), Modifier.weight(1f), destacado = true)
+            }
+        }
+        // Lo que Aurora anotó hoy, claro y con «Deshacer» (docs/aurora.md).
+        if (auroraHoy.isNotEmpty()) item {
+            Tarjeta {
+                Text("Anotado por Aurora hoy", fontWeight = FontWeight.Bold)
+                auroraHoy.forEach { a ->
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f)) {
+                            Text(a.texto)
+                            Text(horaCorta(a.cuando), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                        TextButton(onClick = {
+                            vm.deshacerAurora(a) { ok -> avisar(if (ok) "Deshecho: ${a.texto}" else "Ya no se podía deshacer.") {} }
+                        }) { Text("Deshacer") }
+                    }
+                }
             }
         }
         item {
@@ -117,3 +136,6 @@ fun HoyScreen(
         }
     }
 }
+
+private val fmtHora = java.text.SimpleDateFormat("HH:mm", java.util.Locale("es", "MX"))
+private fun horaCorta(t: Long): String = fmtHora.format(java.util.Date(t))

@@ -236,6 +236,7 @@ interface TallerDao {
     @Query("SELECT * FROM Recordatorio ORDER BY fecha") fun recordatorios(): Flow<List<Recordatorio>>
     @Insert(onConflict = OnConflictStrategy.REPLACE) suspend fun guardarRecordatorio(r: Recordatorio)
     @Query("DELETE FROM Recordatorio WHERE id = :id") suspend fun borrarRecordatorio(id: Long)
+    @Insert suspend fun insertarRecordatorio(r: Recordatorio): Long
 
     @Query("SELECT * FROM Tarea ORDER BY id") fun tareas(): Flow<List<Tarea>>
     @Insert suspend fun insertarTareas(t: List<Tarea>)
@@ -247,7 +248,7 @@ interface TallerDao {
     @Query("DELETE FROM Pago WHERE id = :id") suspend fun borrarPago(id: Long)
 
     @Query("SELECT * FROM Gasto ORDER BY fecha DESC") fun gastos(): Flow<List<Gasto>>
-    @Insert suspend fun insertarGasto(g: Gasto)
+    @Insert suspend fun insertarGasto(g: Gasto): Long
     @Query("DELETE FROM Gasto WHERE id = :id") suspend fun borrarGasto(id: Long)
 
     @Query("SELECT * FROM Pedido WHERE id = :id") suspend fun pedido(id: Long): Pedido?
@@ -281,6 +282,7 @@ interface TallerDao {
     @Query("SELECT * FROM Idea ORDER BY fecha DESC") fun ideas(): Flow<List<Idea>>
     @Insert(onConflict = OnConflictStrategy.REPLACE) suspend fun guardarIdea(i: Idea)
     @Query("DELETE FROM Idea WHERE id = :id") suspend fun borrarIdea(id: Long)
+    @Insert suspend fun insertarIdea(i: Idea): Long
     @Query("DELETE FROM Idea") suspend fun vaciarIdeas()
 
     @Query("SELECT * FROM Diseno ORDER BY nombre") fun disenos(): Flow<List<Diseno>>
@@ -392,6 +394,22 @@ val MIGRACION_5_6 = object : Migration(5, 6) {
     override fun migrate(db: SupportSQLiteDatabase) {
         db.execSQL("CREATE TABLE IF NOT EXISTS Prospecto (id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, nombre TEXT NOT NULL, whatsapp TEXT NOT NULL, producto TEXT NOT NULL, detalle TEXT NOT NULL, presupuestoCents INTEGER NOT NULL, etapa TEXT NOT NULL, calor TEXT NOT NULL, ultimoContacto INTEGER, proximo INTEGER, toques INTEGER NOT NULL, sinRespuesta INTEGER NOT NULL, notas TEXT NOT NULL, permiso INTEGER NOT NULL, permisoFecha INTEGER, noContactar INTEGER NOT NULL, motivoPerdida TEXT NOT NULL, cicloInicio INTEGER NOT NULL, creado INTEGER NOT NULL)")
     }
+}
+
+/**
+ * Cambia la etapa de un pedido. Al pasar a Entregado se descuenta el material; si se deshace, se devuelve.
+ * La usan la pantalla y Aurora (AuroraTaller), para que las dos hagan exactamente lo mismo.
+ */
+suspend fun TallerDao.cambiarEstadoDe(id: Long, nuevo: String): Pedido? {
+    val actual = pedido(id) ?: return null
+    actualizarPedido(actual.copy(estado = nuevo))
+    val mat = actual.materialId?.let { material(it) }
+    val uso = actual.consumo
+    if (mat != null && uso != null) {
+        if (nuevo == Estados.ENTREGADO && actual.estado != Estados.ENTREGADO) guardarMaterial(mat.copy(stock = mat.stock - uso))
+        else if (actual.estado == Estados.ENTREGADO && nuevo != Estados.ENTREGADO) guardarMaterial(mat.copy(stock = mat.stock + uso))
+    }
+    return actual
 }
 
 /** Pasos que se crean solos al abrir un pedido, según la máquina. */

@@ -5,6 +5,11 @@
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 
+    <!-- Para comprobar la firma de Aurora antes de responderle (docs/aurora.md). -->
+    <queries>
+        <package android:name="com.aurora" />
+    </queries>
+
     <application
         android:allowBackup="true"
         android:icon="@mipmap/ic_launcher"
@@ -19,6 +24,11 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+        <!-- Aurora usa el Taller por aquí; solo responde a com.aurora con su firma (AuroraProvider). -->
+        <provider
+            android:name=".AuroraProvider"
+            android:authorities="${applicationId}.aurora"
+            android:exported="true" />
         <provider
             android:name="androidx.core.content.FileProvider"
             android:authorities="${applicationId}.fileprovider"

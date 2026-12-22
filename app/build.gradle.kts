@@ -18,8 +18,13 @@ android {
         minSdk = 26
         targetSdk = 35
         versionCode = buildNumber
-        versionName = "0.7.$buildNumber"
+        versionName = "0.8.$buildNumber" // 0.8: conexión con Aurora
         buildConfigField("String", "GITHUB_REPO", "\"Jeanixxx/Filament-Studio\"")
+        // Huella SHA-256 del certificado con que se publican las APK de Aurora (release «ultima» de Jeanixxx/Aurora).
+        // Es un dato público del certificado. Solo esa Aurora puede usar el Taller; -PauroraSha256=… la cambia.
+        val auroraPublicada = "5BA73497A8C3DEDDA94161042DFA5106A483332D98D7DD0B32BCEE63E3B1385C"
+        val auroraSha256 = providers.gradleProperty("auroraSha256").orNull?.takeIf { it.isNotBlank() } ?: auroraPublicada
+        buildConfigField("String", "AURORA_SHA256", "\"$auroraSha256\"")
     }
 
     signingConfigs {

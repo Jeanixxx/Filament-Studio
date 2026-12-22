@@ -7,7 +7,9 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.Dispatchers
@@ -77,6 +79,22 @@ fun AjustesScreen(s: Map<String, Double>, vm: TallerViewModel, avisar: (String, 
                 }
             }
         }
+        item { Text("Aurora", style = MaterialTheme.typography.titleMedium) }
+        item {
+            var activa by remember { mutableStateOf(AuroraConexion.activa(ctx)) }
+            val ultima = remember { AuroraConexion.ultima(ctx) }
+            Tarjeta {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text("Aurora puede consultar y anotar en el Taller", fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+                    Switch(checked = activa, onCheckedChange = { activa = it; AuroraConexion.activar(ctx, it) })
+                }
+                Text("Tu asistente de voz te dice pedidos, cobros y pendientes, y anota pagos, entregas, recordatorios, gastos e " +
+                    "ideas cuando tú le dices que sí. Solo responde a tu Aurora (se revisa su firma). Lo que anota aparece en Hoy con «Deshacer».",
+                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(if (ultima > 0) "Última vez que habló con el Taller: ${ultima.fechaCorta()} a las ${fmtHoraAjustes.format(java.util.Date(ultima))}"
+                    else "Aurora todavía no ha hablado con el Taller.", color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        }
         item { Text("Respaldo", style = MaterialTheme.typography.titleMedium) }
         item {
             Tarjeta {
@@ -136,3 +154,5 @@ fun ConfirmarRestaurar(visible: Boolean, alCancelar: () -> Unit, alConfirmar: ()
         dismissButton = { TextButton(onClick = alCancelar) { Text("Cancelar") } },
     )
 }
+
+private val fmtHoraAjustes = java.text.SimpleDateFormat("HH:mm", java.util.Locale("es", "MX"))

@@ -76,6 +76,16 @@ class TallerViewModel(app: Application) : AndroidViewModel(app) {
         .map { l -> Tarifas.porDefecto + l.associate { it.key to it.value } }
         .estado(Tarifas.porDefecto)
 
+    // Aurora: lo que anotó, para enseñarlo en Hoy y poder deshacerlo (AuroraConexion, AuroraTaller).
+    init { AuroraConexion.cargar(app) }
+    val anotacionesAurora = AuroraConexion.anotaciones
+
+    fun deshacerAurora(a: taller.Anotacion, alTerminar: (Boolean) -> Unit) = viewModelScope.launch {
+        val ok = AuroraTaller.deshacer(dao, a)
+        AuroraConexion.quitar(getApplication(), a)
+        alTerminar(ok)
+    }
+
     fun guardarTarifa(key: String, valor: Double) = viewModelScope.launch { dao.guardarSetting(Setting(key, valor)) }
 
     fun crearPedido(p: Pedido, anticipoCents: Long, telefono: String, alTerminar: (Long) -> Unit) = viewModelScope.launch {
@@ -95,16 +105,7 @@ class TallerViewModel(app: Application) : AndroidViewModel(app) {
         dao.borrarPagosDe(id); dao.borrarTareasDe(id); dao.borrarPedido(id)
     }
     /** Al pasar a Entregado se descuenta el material; si se deshace, se devuelve. */
-    fun cambiarEstado(p: Pedido, nuevo: String) = viewModelScope.launch {
-        val actual = dao.pedido(p.id) ?: return@launch
-        dao.actualizarPedido(actual.copy(estado = nuevo))
-        val mat = actual.materialId?.let { dao.material(it) }
-        val uso = actual.consumo
-        if (mat != null && uso != null) {
-            if (nuevo == Estados.ENTREGADO && actual.estado != Estados.ENTREGADO) dao.guardarMaterial(mat.copy(stock = mat.stock - uso))
-            else if (actual.estado == Estados.ENTREGADO && nuevo != Estados.ENTREGADO) dao.guardarMaterial(mat.copy(stock = mat.stock + uso))
-        }
-    }
+    fun cambiarEstado(p: Pedido, nuevo: String) = viewModelScope.launch { dao.cambiarEstadoDe(p.id, nuevo) }
 
     fun cobrar(pedidoId: Long, monto: Long, alTerminar: (Long) -> Unit) = viewModelScope.launch {
         alTerminar(dao.insertarPago(Pago(pedidoId = pedidoId, montoCents = monto)))

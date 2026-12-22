@@ -2,7 +2,7 @@ name: Build APK
 
 on:
   push:
-    branches: [main, "claude/**"]
+    branches: [main, "claude/**", "actualizacion-**"]
   workflow_dispatch:
 
 permissions:
@@ -21,7 +21,7 @@ jobs:
 
       - uses: gradle/actions/setup-gradle@v4
 
-      - name: Pruebas de las fórmulas de precio
+      - name: Pruebas de la lógica (precios, seguimiento y Aurora)
         run: ./gradlew :core:test --no-daemon
 
       # GITHUB_RUN_NUMBER sube solo => versionCode mayor en cada build => se puede actualizar encima.
@@ -29,19 +29,20 @@ jobs:
         run: ./gradlew :app:assembleRelease --no-daemon
 
       - name: Nombrar APK
-        run: cp app/build/outputs/apk/release/app-release.apk Taller-v0.7.${{ github.run_number }}.apk
+        run: cp app/build/outputs/apk/release/app-release.apk Taller-v0.8.${{ github.run_number }}.apk
 
       - uses: actions/upload-artifact@v4
         with:
           name: Taller-apk
-          path: Taller-v0.7.${{ github.run_number }}.apk
+          path: Taller-v0.8.${{ github.run_number }}.apk
 
+      # Solo main publica: la app busca actualizaciones en las releases y no debe ofrecer una rama de prueba.
       - name: Publicar release
+        if: github.ref == 'refs/heads/main'
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v0.7.${{ github.run_number }}
+          tag_name: v0.8.${{ github.run_number }}
           target_commitish: ${{ github.sha }}
-          name: Taller v0.7.${{ github.run_number }}
-          prerelease: ${{ github.ref != 'refs/heads/main' }}
+          name: Taller v0.8.${{ github.run_number }}
           generate_release_notes: true
-          files: Taller-v0.7.${{ github.run_number }}.apk
+          files: Taller-v0.8.${{ github.run_number }}.apk

@@ -25,3 +25,9 @@ cotización → pedido → cobro → balance. Plan completo en el PDF "Plan de l
 ## Desarrollo
 - `core/`: fórmulas de precio en Kotlin puro, con pruebas (`./gradlew :core:test`).
 - `app/`: Kotlin + Jetpack Compose + Room.
+
+App del taller de Jean (Android, `mx.taller.app`): pedidos, cotizaciones, cobros, inventario, seguimiento y redes.
+
+- Se compila en GitHub Actions (`.github/workflows/build-apk.yml`); solo `main` publica una release, que la app ofrece en Ajustes > Actualizaciones.
+- Desde 0.8 se conecta con Aurora, el asistente de voz de Jean: ver `docs/aurora.md`.
+- Los datos viven en el teléfono (`taller.db`); las migraciones solo agregan. No cambies la llave de `keystore/`.
