@@ -200,6 +200,40 @@ data class Prospecto(
     val creado: Long = System.currentTimeMillis(),
 )
 
+/** Perfil de parámetros de una máquina para un material (ej. Láser · MDF 3 mm). */
+@Entity
+data class Perfil(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val proceso: String,
+    val nombre: String,
+    val notas: String = "",
+    val unidad: String = "mm/min", // unidad de la velocidad de las capas
+)
+
+/** Una capa del láser, como en LightBurn → Cuts / Layers: modo, velocidad, potencia, salida y aire. */
+@Entity
+data class Capa(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val perfilId: Long,
+    val etiqueta: String, // C01, C02…
+    val capa: String, // número de capa/color: 00, 01, 02…
+    val color: String, // #RRGGBB
+    val modo: String, // Line, Fill, Fill+Line, Offset Fill, Image
+    val velocidad: Double,
+    val potencia: Double, // %
+    val salida: Boolean = true,
+    val aire: Boolean = true,
+)
+
+/** Ajuste suelto de un perfil: «Exposición base (s)» = 30, «Temp. boquilla (°C)» = 210… */
+@Entity
+data class Ajuste(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val perfilId: Long,
+    val nombre: String,
+    val valor: String,
+)
+
 /** Gasto que se repite cada mes (renta, luz, internet…). */
 @Entity
 data class GastoFijo(
@@ -310,6 +344,21 @@ interface TallerDao {
     @Query("DELETE FROM Prospecto WHERE id = :id") suspend fun borrarProspecto(id: Long)
     @Query("DELETE FROM Prospecto") suspend fun vaciarProspectos()
 
+    @Query("SELECT * FROM Perfil ORDER BY proceso, nombre") fun perfiles(): Flow<List<Perfil>>
+    @Insert(onConflict = OnConflictStrategy.REPLACE) suspend fun guardarPerfil(p: Perfil): Long
+    @Query("DELETE FROM Perfil WHERE id = :id") suspend fun borrarPerfil(id: Long)
+    @Query("DELETE FROM Perfil") suspend fun vaciarPerfiles()
+    @Query("SELECT * FROM Capa ORDER BY id") fun capas(): Flow<List<Capa>>
+    @Insert(onConflict = OnConflictStrategy.REPLACE) suspend fun guardarCapa(c: Capa)
+    @Query("DELETE FROM Capa WHERE id = :id") suspend fun borrarCapa(id: Long)
+    @Query("DELETE FROM Capa WHERE perfilId = :id") suspend fun borrarCapasDe(id: Long)
+    @Query("DELETE FROM Capa") suspend fun vaciarCapas()
+    @Query("SELECT * FROM Ajuste ORDER BY id") fun ajustes(): Flow<List<Ajuste>>
+    @Insert(onConflict = OnConflictStrategy.REPLACE) suspend fun guardarAjuste(a: Ajuste)
+    @Query("DELETE FROM Ajuste WHERE id = :id") suspend fun borrarAjuste(id: Long)
+    @Query("DELETE FROM Ajuste WHERE perfilId = :id") suspend fun borrarAjustesDe(id: Long)
+    @Query("DELETE FROM Ajuste") suspend fun vaciarAjustes()
+
     @Query("SELECT * FROM GastoFijo ORDER BY concepto") fun gastosFijos(): Flow<List<GastoFijo>>
     @Insert(onConflict = OnConflictStrategy.REPLACE) suspend fun guardarGastoFijo(g: GastoFijo)
     @Query("DELETE FROM GastoFijo WHERE id = :id") suspend fun borrarGastoFijo(id: Long)
@@ -330,7 +379,8 @@ interface TallerDao {
 
 @Database(entities = [Pedido::class, Pago::class, Gasto::class, Setting::class, Cliente::class, Recordatorio::class, Tarea::class, GastoFijo::class,
         Material::class, Proveedor::class, Mantenimiento::class, Falla::class, Feria::class, Idea::class, Diseno::class,
-        Publicacion::class, Texto::class, Promocion::class, Prospecto::class], version = 6, exportSchema = false)
+        Publicacion::class, Texto::class, Promocion::class, Prospecto::class,
+        Perfil::class, Capa::class, Ajuste::class], version = 7, exportSchema = false)
 abstract class TallerDb : RoomDatabase() {
     abstract fun dao(): TallerDao
 
@@ -338,7 +388,7 @@ abstract class TallerDb : RoomDatabase() {
         @Volatile private var instancia: TallerDb? = null
         fun get(ctx: Context): TallerDb = instancia ?: synchronized(this) {
             instancia ?: Room.databaseBuilder(ctx.applicationContext, TallerDb::class.java, "taller.db")
-                .addMigrations(MIGRACION_1_2, MIGRACION_2_3, MIGRACION_3_4, MIGRACION_4_5, MIGRACION_5_6)
+                .addMigrations(MIGRACION_1_2, MIGRACION_2_3, MIGRACION_3_4, MIGRACION_4_5, MIGRACION_5_6, MIGRACION_6_7)
                 .build().also { instancia = it }
         }
     }
@@ -410,6 +460,16 @@ suspend fun TallerDao.cambiarEstadoDe(id: Long, nuevo: String): Pedido? {
         else if (actual.estado == Estados.ENTREGADO && nuevo != Estados.ENTREGADO) guardarMaterial(mat.copy(stock = mat.stock + uso))
     }
     return actual
+}
+
+/** Fase 6 -> 7: perfiles de parámetros (láser, resina, filamento, plotter). */
+val MIGRACION_6_7 = object : Migration(6, 7) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        val pk = "id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL"
+        db.execSQL("CREATE TABLE IF NOT EXISTS Perfil ($pk, proceso TEXT NOT NULL, nombre TEXT NOT NULL, notas TEXT NOT NULL, unidad TEXT NOT NULL)")
+        db.execSQL("CREATE TABLE IF NOT EXISTS Capa ($pk, perfilId INTEGER NOT NULL, etiqueta TEXT NOT NULL, capa TEXT NOT NULL, color TEXT NOT NULL, modo TEXT NOT NULL, velocidad REAL NOT NULL, potencia REAL NOT NULL, salida INTEGER NOT NULL, aire INTEGER NOT NULL)")
+        db.execSQL("CREATE TABLE IF NOT EXISTS Ajuste ($pk, perfilId INTEGER NOT NULL, nombre TEXT NOT NULL, valor TEXT NOT NULL)")
+    }
 }
 
 /** Pasos que se crean solos al abrir un pedido, según la máquina. */

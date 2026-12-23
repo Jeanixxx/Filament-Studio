@@ -19,7 +19,7 @@ object Respaldo {
     suspend fun exportar(ctx: Context, uri: Uri) {
         val d = TallerDb.get(ctx).dao()
         val o = JSONObject()
-        o.put("app", "taller"); o.put("version", 6); o.put("fecha", System.currentTimeMillis())
+        o.put("app", "taller"); o.put("version", 7); o.put("fecha", System.currentTimeMillis())
         o.put("pedidos", d.pedidos().first().arr {
             JSONObject().put("id", it.id).put("cliente", it.cliente).put("descripcion", it.descripcion)
                 .put("proceso", it.proceso).put("piezas", it.piezas).put("costo", it.costoCents).put("precio", it.precioCents)
@@ -93,6 +93,17 @@ object Respaldo {
                 .put("noContactar", it.noContactar).put("motivoPerdida", it.motivoPerdida)
                 .put("cicloInicio", it.cicloInicio).put("creado", it.creado)
         })
+        o.put("perfiles", d.perfiles().first().arr {
+            JSONObject().put("id", it.id).put("proceso", it.proceso).put("nombre", it.nombre).put("notas", it.notas).put("unidad", it.unidad)
+        })
+        o.put("capas", d.capas().first().arr {
+            JSONObject().put("id", it.id).put("perfilId", it.perfilId).put("etiqueta", it.etiqueta).put("capa", it.capa)
+                .put("color", it.color).put("modo", it.modo).put("velocidad", it.velocidad).put("potencia", it.potencia)
+                .put("salida", it.salida).put("aire", it.aire)
+        })
+        o.put("ajustes", d.ajustes().first().arr {
+            JSONObject().put("id", it.id).put("perfilId", it.perfilId).put("nombre", it.nombre).put("valor", it.valor)
+        })
         o.put("tarifas", d.settings().first().arr { JSONObject().put("key", it.key).put("value", it.value) })
 
         val salida = ctx.contentResolver.openOutputStream(uri, "wt") ?: error("No se pudo abrir el archivo")
@@ -112,7 +123,7 @@ object Respaldo {
             d.vaciarPedidos(); d.vaciarPagos(); d.vaciarGastos(); d.vaciarGastosFijos()
             d.vaciarClientes(); d.vaciarRecordatorios(); d.vaciarTareas(); d.vaciarSettings()
             d.vaciarMateriales(); d.vaciarProveedores(); d.vaciarMantenimientos(); d.vaciarFallas(); d.vaciarFerias(); d.vaciarIdeas(); d.vaciarDisenos()
-            d.vaciarPublicaciones(); d.vaciarTextos(); d.vaciarPromociones(); d.vaciarProspectos()
+            d.vaciarPublicaciones(); d.vaciarTextos(); d.vaciarPromociones(); d.vaciarProspectos(); d.vaciarPerfiles(); d.vaciarCapas(); d.vaciarAjustes()
             o.lista("pedidos").forEach {
                 d.insertarPedido(Pedido(it.getLong("id"), it.getString("cliente"), it.getString("descripcion"),
                     it.getString("proceso"), it.getInt("piezas"), it.getLong("costo"), it.getLong("precio"),
@@ -167,6 +178,14 @@ object Respaldo {
                     cicloInicio = it.getLong("cicloInicio"), creado = it.getLong("creado"),
                 ))
             }
+            o.lista("perfiles").forEach {
+                d.guardarPerfil(Perfil(it.getLong("id"), it.getString("proceso"), it.getString("nombre"), it.getString("notas"), it.getString("unidad")))
+            }
+            o.lista("capas").forEach {
+                d.guardarCapa(Capa(it.getLong("id"), it.getLong("perfilId"), it.getString("etiqueta"), it.getString("capa"), it.getString("color"),
+                    it.getString("modo"), it.getDouble("velocidad"), it.getDouble("potencia"), it.getBoolean("salida"), it.getBoolean("aire")))
+            }
+            o.lista("ajustes").forEach { d.guardarAjuste(Ajuste(it.getLong("id"), it.getLong("perfilId"), it.getString("nombre"), it.getString("valor"))) }
             o.lista("tarifas").forEach { d.guardarSetting(Setting(it.getString("key"), it.getDouble("value"))) }
         }
     }
