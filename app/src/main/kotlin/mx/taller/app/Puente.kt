@@ -43,8 +43,8 @@ class Puente(private val act: MainActivity) {
 
     // ----- Datos -----
 
-    /** La interfaz ya cargó y va a empezar su entrada. */
-    @JavascriptInterface fun listo() { act.lista = true }
+    /** La interfaz ya cargó y puso el carrete donde está el ícono. */
+    @JavascriptInterface fun listo() = ui { act.destapa() }
 
     @JavascriptInterface fun estado(): String = runBlocking {
         JSONObject().put("datos", Respaldo.datos(dao)).put("extra", extra(act))

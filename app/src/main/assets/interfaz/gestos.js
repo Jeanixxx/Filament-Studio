@@ -162,6 +162,9 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) save(
 { const [t, b] = N.bordes().split(',').map(Number); app.style.setProperty('--st', Math.max(24, t) + 'px'); app.style.setProperty('--sb', b + 'px'); }
 dark = true; skin(); renderHoy(false); renderPedidos(false); renderDinero(false); renderCot(); renderTaller(); measure(); buildPiece();
 go('hoy', { instant: true }); awake(); arrive(0, 0, true); N.tema('noche');
-requestAnimationFrame(frame); N.listo(); requestAnimationFrame(() => enter(N.inicio() || 'hoy'));
+/** El ícono de Android está encima hasta que esto ya se pintó (listo); entonces el teléfono lo quita y llama a empieza(). */
+let arranco = false;
+function empieza() { if (arranco) return; arranco = true; enter(enter.to || N.inicio() || 'hoy'); }
+requestAnimationFrame(frame); quieta(); requestAnimationFrame(() => requestAnimationFrame(() => { N.listo(); setTimeout(empieza, 1500); }));
 new ResizeObserver(() => { endSlide(); measure(); price(); pager.scrollLeft = rawOf(cur, SUB.indexOf(PE.tab)) * pager.clientWidth; buildPiece(); renderTapes(); strands($('#din'), false); if (ROOM.on) rpg.scrollLeft = RK.indexOf(ROOM.k) * rpg.clientWidth; }).observe(app);
 if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { measure(); });

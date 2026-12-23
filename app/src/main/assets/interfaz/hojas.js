@@ -176,6 +176,11 @@ let entering = 0;
 const WR = { p: 0, a: 0, b: 0, t0: 0, ms: 1, ease: x => x, live: false };
 const writeTo = (b, ms, ease) => { Object.assign(WR, { a: WR.p, b, ms, t0: performance.now(), ease, live: true }); };
 function writeFrame(t) { if (!WR.live) return; const k = clamp((t - WR.t0) / WR.ms); WR.p = lerp(WR.a, WR.b, WR.ease(k)); writeWord(WR.p, 10 * Math.sin(t / 210) * (1 - k) * (WR.b ? 1 : 0)); if (k >= 1 && WR.b === 0) WR.live = false; }
+/** Antes de la película: el carrete quieto, igual al ícono con que arranca Android. */
+function quieta() {
+  const S = $('#splash'), W = app.clientWidth, H = app.clientHeight; S.style.opacity = 1; S.style.visibility = 'visible'; asleep(); app.classList.add('spoolup');
+  Object.assign(spool, { x: W / 2, y: H / 2, s: 96, spin: -Math.PI / 2 }); spoolGo(() => ({ x: W / 2, y: H / 2, s: 96 }), { up: true, bounce: false });
+}
 /** Un solo movimiento: el hilo del carrete escribe el nombre, el carrete lo recoge y baja a trabajar. La primera vez del día va completa; después, corta. */
 async function enter(to = 'hoy') {
   const me = entering = Date.now(), first = prefs.visto !== HOY, S = $('#splash'), W = app.clientWidth, H = app.clientHeight, io = k => k < .5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2; prefs.visto = HOY; savePrefs(); enter.to = to; S.style.opacity = 1; S.style.visibility = 'visible'; asleep(); if (still()) { await wait(1); return finishIn(); }

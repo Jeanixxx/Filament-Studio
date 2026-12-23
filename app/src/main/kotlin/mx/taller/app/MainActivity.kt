@@ -8,10 +8,8 @@ import android.graphics.Color
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
-import android.os.SystemClock
 import android.view.Gravity
 import android.view.View
-import android.view.ViewTreeObserver
 import android.view.ViewGroup.LayoutParams.MATCH_PARENT
 import android.webkit.RenderProcessGoneDetail
 import android.webkit.WebResourceRequest
@@ -19,6 +17,7 @@ import android.webkit.WebResourceResponse
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import android.widget.FrameLayout
+import android.widget.ImageView
 import android.widget.TextView
 import androidx.activity.ComponentActivity
 import androidx.activity.OnBackPressedCallback
@@ -50,7 +49,7 @@ class MainActivity : ComponentActivity() {
         private set
     private lateinit var raiz: FrameLayout
     private lateinit var puente: Puente
-    @Volatile var lista = false
+    private var icono: ImageView? = null
 
     private val pedirPermiso = registerForActivityResult(ActivityResultContracts.RequestPermission()) {}
 
@@ -82,8 +81,8 @@ class MainActivity : ComponentActivity() {
         setContentView(raiz)
         if (!webViewAlDia()) return
         puente = Puente(this).also { it.ir = destino(intent) }
-        sosten()
         crearWeb()
+        tapa()
 
         ViewCompat.setOnApplyWindowInsetsListener(raiz) { v, i ->
             val barras = i.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout())
@@ -105,16 +104,28 @@ class MainActivity : ComponentActivity() {
         lifecycleScope.launch { AuroraConexion.anotaciones.drop(1).collect { js("window.desdeApp && desdeApp('cambio')") } }
     }
 
-    /** El ícono de arranque se queda hasta que la interfaz va a empezar su entrada ([lista]); así no se ve un hueco oscuro mientras carga. */
-    private fun sosten() {
-        val tope = SystemClock.uptimeMillis() + 4000
-        raiz.viewTreeObserver.addOnPreDrawListener(object : ViewTreeObserver.OnPreDrawListener {
-            override fun onPreDraw(): Boolean {
-                if (!lista && SystemClock.uptimeMillis() < tope) return false
-                raiz.viewTreeObserver.removeOnPreDrawListener(this)
-                return true
+    /** El mismo ícono con que arranca Android, encima del WebView mientras pinta su primer cuadro: así no se ve un hueco oscuro. */
+    private fun tapa() {
+        val lado = (288 * resources.displayMetrics.density).toInt()
+        icono = ImageView(this).apply { setImageResource(R.drawable.entrada) }
+        raiz.addView(icono, FrameLayout.LayoutParams(lado, lado, Gravity.CENTER))
+        raiz.postDelayed({ destapa() }, 6000)   // si algo fallara, no se queda puesto
+    }
+
+    /** La interfaz ya puso el carrete en el mismo lugar: en cuanto está pintado, se quita el ícono y empieza la película. */
+    fun destapa() {
+        val v = icono ?: return
+        icono = null
+        var hecho = false
+        val quita = {
+            if (!hecho) {
+                hecho = true
+                v.animate().alpha(0f).setDuration(140).withEndAction { raiz.removeView(v) }.start()
+                js("window.empieza && empieza()")
             }
-        })
+        }
+        web.postVisualStateCallback(0, object : WebView.VisualStateCallback() { override fun onComplete(id: Long) = quita() })
+        raiz.postDelayed(quita, 900)
     }
 
     @SuppressLint("SetJavaScriptEnabled", "JavascriptInterface")

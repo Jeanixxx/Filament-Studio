@@ -52,6 +52,12 @@ for i in range(12): foto(f"01-entrada-{i:02}")
 T.conecta(); revisa("abre en Hoy con los datos", T.espera("entering===1&&document.querySelector('#hoy-s').textContent.includes('Letreros de boda')", 60)); time.sleep(3); foto("02-hoy")
 donde = lambda: js("PAGES[cur]+' '+PE.tab+' '+Math.round(pager.scrollLeft/pager.clientWidth*100)/100")
 for k, n in [("pedidos", "03-lista"), ("cotizar", "07-cotizar"), ("dinero", "08-dinero"), ("taller", "09-taller")]: toca(f'#nav [data-a="go:{k}"]', 1.6); foto(n); revisa("abre " + k, js("PAGES[cur]") == k, donde())
+# deslizar con el dedo recorre las ocho vistas, una por una
+def desliza(hacia):
+    w, h = js("[innerWidth*devicePixelRatio,innerHeight*devicePixelRatio]"); y = js("cur===2?document.querySelector('#cq-mar').getBoundingClientRect().top+20:innerHeight*.14") * w / js("innerWidth")
+    a, b = (w * .85, w * .15) if hacia == "izq" else (w * .15, w * .85); sh(f"input swipe {int(a)} {int(y)} {int(b)} {int(y)} 220"); time.sleep(1.7); return js("PAGES[cur]+(cur===1?':'+PE.tab:'')")
+js("go('hoy',{instant:true})"); time.sleep(1); ida = [desliza("izq") for _ in range(7)]; revisa("deslizar recorre todo", ida == ["pedidos:lis", "pedidos:tab", "pedidos:age", "pedidos:cli", "cotizar", "dinero", "taller"], ida)
+vuelta = [desliza("der") for _ in range(7)]; revisa("y de regreso", vuelta == ["dinero", "cotizar", "pedidos:cli", "pedidos:age", "pedidos:tab", "pedidos:lis", "hoy"], vuelta)
 toca('#nav [data-a="go:pedidos"]', 1.4)
 for k, n in [("tab", "04-tablero"), ("age", "05-agenda"), ("cli", "06-clientes")]: toca(f'[data-a="tab:{k}"]', 1.4); foto(n); revisa("vista " + k, js("PE.tab") == k, donde())
 toca('#nav [data-a="go:taller"]', 1.4)
