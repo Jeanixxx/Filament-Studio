@@ -155,6 +155,7 @@ function arrive(i, s, quiet) {
 let lastP = '', lastL = null;
 function follow() {
   const m = where(), w = pager.clientWidth, key = pager.scrollLeft + '|' + m.win.toFixed(3) + '|' + m.sub.toFixed(3); if (key === lastP || !navx.length) return; lastP = key;
+  $('#perail').style.visibility = m.win > .002 && m.win < 1.998 ? '' : 'hidden'; // fuera de la vista no se dibuja: un WebView viejo la dejaba asomada al volver a la app
   const i = clamp(Math.floor(m.win), 0, 3), x = lerp(navx[i], navx[i + 1], m.win - i), mid = navx[2], L = x - mid;
   $('#hilo').style.transform = `translateX(${mid}px) scaleX(${L})`; $('#cabo').style.transform = `translateX(${x}px) scale(${clamp(Math.abs(L) / 30)})`;
   if (lastL !== null) spool.spin += (L - lastL) / 27; lastL = L; // el hilo que sale del carrete lo hace girar de verdad
