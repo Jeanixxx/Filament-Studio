@@ -8,54 +8,10 @@ Uso: recorrido.py <apk anterior> <apk nueva>
 """
 import json, os, re, sqlite3, subprocess, sys, time
 
+from telefono import Telefono
+
 PAQ, AQUI = "mx.taller.app", os.path.dirname(os.path.abspath(__file__))
-SALIDA = "salida"
-os.makedirs(SALIDA, exist_ok=True)
-fallas, bien = [], 0
-
-
-def adb(*a, ok=True, bin=False):
-    r = subprocess.run(["adb", *a], capture_output=True)
-    if ok and r.returncode: raise SystemExit(f"adb {' '.join(a)}: {r.stderr.decode()} {r.stdout.decode()}")
-    return r.stdout if bin else r.stdout.decode("utf-8", "replace")
-
-
-def sh(c, ok=False): return adb("shell", c, ok=ok)
-def foto(n): open(f"{SALIDA}/{n}.png", "wb").write(adb("exec-out", "screencap", "-p", bin=True)); print("foto", n)
-def abrir(extra=""): sh(f"am start -n {PAQ}/.MainActivity {extra}")
-
-
-def revisa(que, si, extra=""):
-    global bien
-    if si: bien += 1
-    else: fallas.append(que)
-    print("bien" if si else "MAL ", que, extra)
-
-
-def pantalla():
-    for _ in range(4):
-        sh("uiautomator dump /sdcard/v.xml"); x = sh("cat /sdcard/v.xml")
-        if "<node" in x: return x
-        time.sleep(1)
-    return ""
-
-
-def nodos(): return [(m["t"] or m["d"], tuple(map(int, re.findall(r"\d+", m["b"])))) for m in re.finditer(r'<node[^>]*? text="(?P<t>[^"]*)"[^>]*? content-desc="(?P<d>[^"]*)"[^>]*? bounds="(?P<b>[^"]*)"', pantalla())]
-
-
-def espera(texto, seg=40):
-    fin = time.time() + seg
-    while time.time() < fin:
-        for t, b in nodos():
-            if texto.lower() in t.lower() and b[2] > b[0]: return t, b
-        time.sleep(1)
-    return None
-
-
-def toca(texto, seg=25, pausa=1.6):
-    n = espera(texto, seg)
-    if not n: revisa(f"encontrar «{texto}»", False, [t for t, _ in nodos() if t][:40]); return False
-    x0, y0, x1, y1 = n[1]; sh(f"input tap {(x0 + x1) // 2} {(y0 + y1) // 2}"); time.sleep(pausa); return True
+T = Telefono(PAQ); adb, sh, foto, js, toca, revisa = T.adb, T.sh, T.foto, T.js, T.toca, T.revisa
 
 
 def bajar():
@@ -87,42 +43,39 @@ def cuentas(c): return {t: c.execute(f"SELECT COUNT(*) FROM {t}").fetchone()[0] 
 
 
 anterior, nueva = sys.argv[1:3]
-adb("root", ok=False); time.sleep(3); adb("wait-for-device")
-sh("settings put global window_animation_scale 1"); sh("date 122310202026.00", ok=False)
-print("fecha", sh("date").strip())
-adb("install", "-r", "-g", anterior); abrir(); time.sleep(14); foto("00-version-anterior")
+adb("root", ok=False); time.sleep(3); adb("wait-for-device"); sh("pm disable-user --user 0 com.android.vending"); print("fecha", sh("date").strip())
+adb("install", "-r", "-g", anterior); sh(f"am start -n {PAQ}/.MainActivity"); time.sleep(14); foto("00-version-anterior")
 c = bajar(); print("base anterior v", c.execute("PRAGMA user_version").fetchone()[0]); sembrar(c); antes = cuentas(sqlite3.connect("base.db")); print(antes)
 
-print(adb("install", "-r", "-g", nueva)); sh("logcat -c")
-abrir()
-for i in range(7): foto(f"01-entrada-{i}"); time.sleep(.15)
-revisa("abre en Hoy con los datos", espera("Letreros de boda", 90)); time.sleep(3); foto("02-hoy")
-for t, n in [("Pedidos", "03-lista"), ("Tablero", "04-tablero"), ("Agenda", "05-agenda"), ("Clientes", "06-clientes"), ("Cotizar", "07-cotizar"), ("Dinero", "08-dinero"), ("Taller", "09-taller")]:
-    toca(t); foto(n)
-for t, n in [("Seguimiento", "10-seguimiento"), ("Inventario", "11-inventario"), ("Mantenimiento", "12-mantenimiento"), ("Parámetros", "13-parametros")]:
-    toca(t); foto(n)
-sh("input keyevent BACK"); time.sleep(1.5); foto("14-regresar-taller"); sh("input keyevent BACK"); time.sleep(2.5); foto("15-regresar-hoy")
-revisa("regresar llega a Hoy", espera("Hoy sale", 10))
+print(adb("install", "-r", "-g", nueva)); sh("logcat -c"); sh(f"am start -n {PAQ}/.MainActivity")
+for i in range(7): foto(f"01-entrada-{i}")
+T.conecta(); revisa("abre en Hoy con los datos", T.espera("entering===1&&document.querySelector('#hoy-s').textContent.includes('Letreros de boda')", 60)); time.sleep(3); foto("02-hoy")
+donde = lambda: js("PAGES[cur]+' '+PE.tab+' '+Math.round(pager.scrollLeft/pager.clientWidth*100)/100")
+for k, n in [("pedidos", "03-lista"), ("cotizar", "07-cotizar"), ("dinero", "08-dinero"), ("taller", "09-taller")]: toca(f'#nav [data-a="go:{k}"]', 1.6); foto(n); revisa("abre " + k, js("PAGES[cur]") == k, donde())
+toca('#nav [data-a="go:pedidos"]', 1.4)
+for k, n in [("tab", "04-tablero"), ("age", "05-agenda"), ("cli", "06-clientes")]: toca(f'[data-a="tab:{k}"]', 1.4); foto(n); revisa("vista " + k, js("PE.tab") == k, donde())
+toca('#nav [data-a="go:taller"]', 1.4)
+for k, n in [("seg", "10-seguimiento"), ("inv", "11-inventario"), ("man", "12-mantenimiento"), ("par", "13-parametros")]:
+    if js("ROOM.on"): T.regresa()
+    toca(f'[data-a="room:{k}"]', 1.6); foto(n); revisa("sección " + k, js("ROOM.on&&ROOM.k") == k, js("ROOM.k"))
+T.regresa(); foto("14-regresar-taller"); T.regresa(2); revisa("regresar llega a Hoy", js("PAGES[cur]") == "hoy", donde()); foto("15-regresar-hoy")
 
 # un pedido: imprimir una capa
-toca("Pedidos"); toca("Lista"); toca("Vinil para ventana", pausa=2); foto("16-pedido"); toca("Diseño aprobado", pausa=2); foto("17-capa"); sh("input keyevent BACK"); time.sleep(1.5)
+js("openOrder('o3')"); time.sleep(1.5); foto("16-pedido"); toca('[data-a="step:o3|0"]', 1.8); foto("17-capa"); T.regresa(1.5)
 # crear uno, con teclado de verdad
-toca("Cotizar", pausa=2.5); toca("Crear pedido", pausa=2.5); foto("18-nuevo")
-if toca("Cliente", pausa=2): sh("input text Prueba"); time.sleep(2); foto("19-teclado"); sh("input keyevent BACK"); time.sleep(2)
-foto("20-listo-para-crear"); toca("Crear pedido", pausa=4); foto("21-creado")
+toca('#nav [data-a="go:cotizar"]', 1.6); toca('[data-a="neworder"]', 1.8); foto("18-nuevo")
+if toca("#nw-c", 2): sh("input text Prueba"); time.sleep(1.5); foto("19-teclado"); T.regresa(1.8)
+foto("20-listo-para-crear"); toca('[data-a="nwgo"]', 3); foto("21-creado")
 # tema de día
-toca("Taller", pausa=2); toca("Ajustes", pausa=2.5); foto("22-ajustes"); toca("Día", pausa=2.5); foto("23-dia"); toca("Noche", pausa=2)
-sh("input keyevent BACK"); time.sleep(1.5); sh("input keyevent BACK"); time.sleep(2); sh("input keyevent BACK"); time.sleep(3)
-revisa("regresar en Hoy sale de la app", PAQ not in sh("dumpsys window | grep -E mCurrentFocus")); foto("24-inicio")
-abrir(); time.sleep(3); foto("25-de-vuelta")
-sh(f"am force-stop {PAQ}"); abrir("--es ir cotizar"); revisa("atajo abre Cotizar", espera("Crear pedido", 60)); time.sleep(2); foto("26-atajo")
+toca('#nav [data-a="go:taller"]', 1.4); toca('[data-a="room:aju"]', 1.6); foto("22-ajustes"); toca('[data-a="tema:dia"]', 2); foto("23-dia"); toca('[data-a="tema:noche"]', 2)
+for _ in range(3): T.regresa(1.4)
+time.sleep(1); revisa("regresar en Hoy sale de la app", not T.alfrente()); foto("24-inicio"); T.abre(); time.sleep(3); foto("25-de-vuelta")
+sh(f"am force-stop {PAQ}"); T.abre("--es ir cotizar"); T.espera("entering===1"); time.sleep(2); foto("26-atajo"); revisa("atajo abre Cotizar", js("PAGES[cur]") == "cotizar", donde())
 
-registro = sh(f"logcat -d"); open(f"{SALIDA}/registro.txt", "w").write("\n".join(l for l in registro.splitlines() if re.search(r"chromium|AndroidRuntime|taller|FATAL|WebView", l)))
-revisa("sin cierres inesperados", "FATAL EXCEPTION" not in registro)
-errores = [l for l in registro.splitlines() if "CONSOLE" in l]; revisa("sin errores en la interfaz", not errores, errores[:6])
+T.fin()
 c = bajar(); revisa("base migrada a la 7", c.execute("PRAGMA user_version").fetchone()[0] == 7); revisa("base sana", c.execute("PRAGMA integrity_check").fetchone()[0] == "ok")
 ahora = cuentas(c); print(ahora); revisa("no se perdió nada", all(ahora.get(t, 0) >= n for t, n in antes.items()), {t: (n, ahora.get(t)) for t, n in antes.items() if ahora.get(t, 0) < n})
 revisa("capa guardada", c.execute("SELECT SUM(hecha) FROM Tarea WHERE pedidoId=3").fetchone()[0] == 1); revisa("pasó a producción", c.execute("SELECT estado FROM Pedido WHERE id=3").fetchone()[0] == "En producción")
 n = c.execute("SELECT id,cliente,estado,precioCents FROM Pedido WHERE cliente LIKE 'Prueba%'").fetchone(); revisa("pedido creado", n and n[0] == max(r[0] for r in c.execute("SELECT id FROM Pedido")), n)
 if n: revisa("con su anticipo y sus pasos", c.execute("SELECT COUNT(*) FROM Pago WHERE pedidoId=?", (n[0],)).fetchone()[0] == 1 and c.execute("SELECT COUNT(*) FROM Tarea WHERE pedidoId=?", (n[0],)).fetchone()[0] == 4)
-print(f"\n{bien} bien, {len(fallas)} mal", fallas); open(f"{SALIDA}/resultado.txt", "w").write(f"{bien} bien, {len(fallas)} mal\n" + "\n".join(fallas) + "\n"); sys.exit(1 if fallas else 0)
+sys.exit(T.resumen())
