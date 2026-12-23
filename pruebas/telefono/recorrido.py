@@ -54,8 +54,14 @@ donde = lambda: js("PAGES[cur]+' '+PE.tab+' '+Math.round(pager.scrollLeft/pager.
 for k, n in [("pedidos", "03-lista"), ("cotizar", "07-cotizar"), ("dinero", "08-dinero"), ("taller", "09-taller")]: toca(f'#nav [data-a="go:{k}"]', 1.6); foto(n); revisa("abre " + k, js("PAGES[cur]") == k, donde())
 # deslizar con el dedo recorre las ocho vistas, una por una
 def desliza(hacia):
-    w, h = js("[innerWidth*devicePixelRatio,innerHeight*devicePixelRatio]"); y = js("cur===2?document.querySelector('#cq-mar').getBoundingClientRect().top+20:innerHeight*.14") * w / js("innerWidth")
-    a, b = (w * .85, w * .15) if hacia == "izq" else (w * .15, w * .85); sh(f"input swipe {int(a)} {int(y)} {int(b)} {int(y)} 220"); time.sleep(1.7); return js("PAGES[cur]+(cur===1?':'+PE.tab:'')")
+    """El emulador a veces pierde casi todo el movimiento: se vale repetir."""
+    w, h = js("[innerWidth*devicePixelRatio,innerHeight*devicePixelRatio]"); y = js("cur===2?document.querySelector('#cq-mar').getBoundingClientRect().top+20:innerHeight*(cur===0?.14:.7)") * w / js("innerWidth")
+    a, b = (w * .9, w * .1) if hacia == "izq" else (w * .1, w * .9)
+    for _ in range(3):
+        de = js("pager.scrollLeft"); sh(f"input swipe {int(a)} {int(y)} {int(b)} {int(y)} 260"); time.sleep(1.7)
+        if abs(js("pager.scrollLeft") - de) > 5: break
+        print("   (el emulador perdió el movimiento; otra vez)")
+    return js("PAGES[cur]+(cur===1?':'+PE.tab:'')")
 js("go('hoy',{instant:true})"); time.sleep(1); ida = [desliza("izq") for _ in range(7)]; revisa("deslizar recorre todo", ida == ["pedidos:lis", "pedidos:tab", "pedidos:age", "pedidos:cli", "cotizar", "dinero", "taller"], ida)
 vuelta = [desliza("der") for _ in range(7)]; revisa("y de regreso", vuelta == ["dinero", "cotizar", "pedidos:cli", "pedidos:age", "pedidos:tab", "pedidos:lis", "hoy"], vuelta)
 toca('#nav [data-a="go:pedidos"]', 1.4)
