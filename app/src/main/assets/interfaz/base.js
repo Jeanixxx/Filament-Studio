@@ -121,6 +121,8 @@ function act(msg, fn, { h = 'listo', key, quiet } = {}) {
 // Fuera de Pedidos el dedo cambia de ventana; dentro recorre sus cuatro vistas, y al pasar la primera o la última sale a la vecina.
 const PAGES = ['hoy', 'pedidos', 'cotizar', 'dinero', 'taller'], NAMES = ['Hoy', 'Pedidos', 'Cotizar', 'Dinero', 'Taller'], NAVI = ['today', 'box', 'tag', 'coin', 'tools'], SUB = ['lis', 'tab', 'age', 'cli'], SUBN = ['Lista', 'Tablero', 'Agenda', 'Clientes'], LASTRAW = 7;
 const PE = { tab: 'lis', f: 'abiertos', q: '', find: false, fold: {} };
+/** Lo que mide una ventana de verdad: con la densidad del Motorola son 443.6 puntos, y redondear se notaba en la última. */
+let ANCHO = 0; const ancho = () => ANCHO || (ANCHO = parseFloat(getComputedStyle(pager).width) || 0);
 let cur = 0, slide = null;
 const dockH = () => $('#dock').offsetHeight;
 const page = () => cur === 1 ? $('#pe-' + PE.tab) : $('#p-' + PAGES[cur]);
@@ -128,14 +130,14 @@ const page = () => cur === 1 ? $('#pe-' + PE.tab) : $('#p-' + PAGES[cur]);
 const seen = () => ROOM.on ? $('#rp-' + ROOM.k) : page();
 const strip = () => $$('.page', pager), rawOf = (i, s) => i < 1 ? 0 : i === 1 ? 1 + s : i + 3;
 /** Dónde va el dedo: win entre las cinco ventanas, sub entre las cuatro vistas de Pedidos. */
-function where() { if (slide) return slide.m; const r = pager.clientWidth ? clamp(pager.scrollLeft / pager.clientWidth, 0, LASTRAW) : 0; return { win: r <= 1 ? r : r >= 4 ? r - 3 : 1, sub: clamp(r - 1, 0, 3) }; }
+function where() { if (slide) return slide.m; const r = ancho() ? clamp(pager.scrollLeft / ancho(), 0, LASTRAW) : 0; return { win: r <= 1 ? r : r >= 4 ? r - 3 : 1, sub: clamp(r - 1, 0, 3) }; }
 $('#nav').innerHTML = PAGES.map((p, i) => `<button type="button" class="press" data-a="go:${p}"><span class="${p === 'cotizar' ? 'slot' : ''}">${icon(NAVI[i], 24)}${p === 'taller' ? '<b class="badge" id="badge"></b>' : ''}</span>${NAMES[i]}</button>`).join('');
 let navx = [], tabx = [];
 function measureNav() { navx = $$('#nav button').map(b => b.offsetLeft + b.offsetWidth / 2); tabx = $$('#petop [role=tab]').map(b => [b.offsetLeft, b.offsetWidth]); }
-function endSlide() { if (!slide) return; cancelAnimationFrame(slide.id); const s = slide; slide = null; s.hid.forEach(e => { e.style.display = ''; }); pager.scrollLeft = s.b * pager.clientWidth; pager.classList.remove('auto'); lastP = ''; }
+function endSlide() { if (!slide) return; cancelAnimationFrame(slide.id); const s = slide; slide = null; s.hid.forEach(e => { e.style.display = ''; }); pager.scrollLeft = s.b * ancho(); pager.classList.remove('auto'); lastP = ''; }
 /** Tocar un botón: aunque el destino esté lejos, viaja una sola pantalla. */
 function go(name, { instant, sub } = {}) {
-  endSlide(); const i = PAGES.indexOf(name), s = i === 1 ? (sub === undefined ? SUB.indexOf(PE.tab) : sub) : where().sub, w = pager.clientWidth, b = rawOf(i, s), a = pager.scrollLeft / w, n = Math.round(a);
+  endSlide(); const i = PAGES.indexOf(name), s = i === 1 ? (sub === undefined ? SUB.indexOf(PE.tab) : sub) : where().sub, w = ancho(), b = rawOf(i, s), a = pager.scrollLeft / w, n = Math.round(a);
   if (instant || still() || Math.abs(a - b) < .002) { pager.scrollLeft = b * w; lastP = ''; arrive(i, s, instant); return; }
   const all = strip(), hid = all.slice(Math.min(n, b) + 1, Math.max(n, b)), from = where(); if (SUB.every(k => hid.includes($('#pe-' + k)))) hid.push($('#p-pedidos'));
   if (i === 1 && cur !== 1) from.sub = s; pager.classList.add('auto'); hid.forEach(e => { e.style.display = 'none'; });
@@ -154,7 +156,7 @@ function arrive(i, s, quiet) {
 }
 let lastP = '', lastL = null;
 function follow() {
-  const m = where(), w = pager.clientWidth, key = pager.scrollLeft + '|' + m.win.toFixed(3) + '|' + m.sub.toFixed(3); if (key === lastP || !navx.length) return; lastP = key;
+  const m = where(), w = ancho(), key = pager.scrollLeft + '|' + m.win.toFixed(3) + '|' + m.sub.toFixed(3); if (key === lastP || !navx.length) return; lastP = key;
   $('#perail').style.visibility = m.win > .002 && m.win < 1.998 ? '' : 'hidden'; // fuera de la vista no se dibuja: un WebView viejo la dejaba asomada al volver a la app
   const i = clamp(Math.floor(m.win), 0, 3), x = lerp(navx[i], navx[i + 1], m.win - i), mid = navx[2], L = x - mid;
   $('#hilo').style.transform = `translateX(${mid}px) scaleX(${L})`; $('#cabo').style.transform = `translateX(${x}px) scale(${clamp(Math.abs(L) / 30)})`;

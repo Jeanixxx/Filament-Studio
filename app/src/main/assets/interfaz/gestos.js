@@ -166,5 +166,5 @@ go('hoy', { instant: true }); awake(); arrive(0, 0, true); N.tema('noche');
 let arranco = false;
 function empieza() { if (arranco) return; arranco = true; enter(enter.to || N.inicio() || 'hoy'); }
 requestAnimationFrame(frame); quieta(); requestAnimationFrame(() => requestAnimationFrame(() => { N.listo(); setTimeout(empieza, 1500); }));
-new ResizeObserver(() => { endSlide(); measure(); price(); pager.scrollLeft = rawOf(cur, SUB.indexOf(PE.tab)) * pager.clientWidth; buildPiece(); renderTapes(); strands($('#din'), false); if (ROOM.on) rpg.scrollLeft = RK.indexOf(ROOM.k) * rpg.clientWidth; }).observe(app);
+new ResizeObserver(() => { ANCHO = 0; endSlide(); measure(); price(); pager.scrollLeft = rawOf(cur, SUB.indexOf(PE.tab)) * ancho(); buildPiece(); renderTapes(); strands($('#din'), false); if (ROOM.on) rpg.scrollLeft = RK.indexOf(ROOM.k) * rpg.clientWidth; }).observe(app);
 if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { measure(); });
