@@ -43,6 +43,9 @@ class Puente(private val act: MainActivity) {
 
     // ----- Datos -----
 
+    /** La interfaz ya cargó y va a empezar su entrada. */
+    @JavascriptInterface fun listo() { act.lista = true }
+
     @JavascriptInterface fun estado(): String = runBlocking {
         JSONObject().put("datos", Respaldo.datos(dao)).put("extra", extra(act))
             .put("aurora", JSONArray().also { a ->

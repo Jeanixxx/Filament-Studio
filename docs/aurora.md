@@ -15,7 +15,7 @@ Aurora (teléfono) --ContentResolver.call("mx.taller.app.aurora", método, id, {
 | `app/.../AuroraProvider.kt` | La puerta: revisa que quien llama sea `com.aurora` con su firma y que la conexión esté encendida; responde `tools` y `run`. |
 | `app/.../AuroraTaller.kt` | Lo que hace cada herramienta sobre la base, igual que la pantalla (comparte `cambiarEstadoDe`). |
 | `app/.../AuroraConexion.kt` | Interruptor, recibos y lo que Aurora anotó (SharedPreferences: no toca la base ni los respaldos). |
-| `Hoy.kt` / `TallerScreen.kt` | Tarjeta «Anotado por Aurora hoy» con «Deshacer» y el interruptor en Ajustes > Aurora. |
+| `assets/interfaz/` (`ventanas.js`, `taller.js`) | Tarjeta «Anotado por Aurora hoy» con «Deshacer» y el interruptor en Ajustes > Aurora. |
 
 ## Métodos
 | method | arg | json | result |

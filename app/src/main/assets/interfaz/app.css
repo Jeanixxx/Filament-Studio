@@ -47,8 +47,9 @@ i { font-style: normal; }
 #pager { position: absolute; inset: 0; display: flex; overflow-x: auto; overflow-y: hidden; scroll-snap-type: x mandatory; scrollbar-width: none; overscroll-behavior: none; outline: 0; }
 #pager::-webkit-scrollbar, .scroll::-webkit-scrollbar, .hs::-webkit-scrollbar, #rpager::-webkit-scrollbar, .tt::-webkit-scrollbar { display: none; }
 #pager.auto { scroll-snap-type: none; }
-.page { position: relative; flex: 0 0 100cqw; height: 100%; scroll-snap-align: start; scroll-snap-stop: always; overflow: hidden; overflow: clip; }
-#p-pedidos { position: relative; display: flex; flex: none; height: 100%; }
+.page { position: relative; flex: 0 0 100cqw; width: 100cqw; height: 100%; scroll-snap-align: start; scroll-snap-stop: always; overflow: hidden; overflow: clip; }
+/* el ancho va escrito: los WebView viejos (el 113, por ejemplo) lo calculan del contenido, les da 0 y enciman las ventanas */
+#p-pedidos { position: relative; display: flex; flex: none; width: 400cqw; height: 100%; }
 #stage { height: 100%; }
 #perail { position: absolute; z-index: 8; left: 0; right: 0; top: 0; height: calc(var(--st) + 47px); pointer-events: none; }
 #petop { position: sticky; left: 0; pointer-events: auto; width: 100cqw; height: calc(var(--st) + 47px); padding-top: var(--st); background: var(--bg); }

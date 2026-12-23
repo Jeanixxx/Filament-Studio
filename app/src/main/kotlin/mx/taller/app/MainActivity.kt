@@ -8,8 +8,10 @@ import android.graphics.Color
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.os.SystemClock
 import android.view.Gravity
 import android.view.View
+import android.view.ViewTreeObserver
 import android.view.ViewGroup.LayoutParams.MATCH_PARENT
 import android.webkit.RenderProcessGoneDetail
 import android.webkit.WebResourceRequest
@@ -48,6 +50,7 @@ class MainActivity : ComponentActivity() {
         private set
     private lateinit var raiz: FrameLayout
     private lateinit var puente: Puente
+    @Volatile var lista = false
 
     private val pedirPermiso = registerForActivityResult(ActivityResultContracts.RequestPermission()) {}
 
@@ -79,6 +82,7 @@ class MainActivity : ComponentActivity() {
         setContentView(raiz)
         if (!webViewAlDia()) return
         puente = Puente(this).also { it.ir = destino(intent) }
+        sosten()
         crearWeb()
 
         ViewCompat.setOnApplyWindowInsetsListener(raiz) { v, i ->
@@ -99,6 +103,18 @@ class MainActivity : ComponentActivity() {
         // Aurora anotó algo con la app abierta: la pantalla se pone al día sola.
         AuroraConexion.cargar(this)
         lifecycleScope.launch { AuroraConexion.anotaciones.drop(1).collect { js("window.desdeApp && desdeApp('cambio')") } }
+    }
+
+    /** El ícono de arranque se queda hasta que la interfaz va a empezar su entrada ([lista]); así no se ve un hueco oscuro mientras carga. */
+    private fun sosten() {
+        val tope = SystemClock.uptimeMillis() + 4000
+        raiz.viewTreeObserver.addOnPreDrawListener(object : ViewTreeObserver.OnPreDrawListener {
+            override fun onPreDraw(): Boolean {
+                if (!lista && SystemClock.uptimeMillis() < tope) return false
+                raiz.viewTreeObserver.removeOnPreDrawListener(this)
+                return true
+            }
+        })
     }
 
     @SuppressLint("SetJavaScriptEnabled", "JavascriptInterface")

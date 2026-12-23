@@ -162,6 +162,6 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) save(
 { const [t, b] = N.bordes().split(',').map(Number); app.style.setProperty('--st', Math.max(24, t) + 'px'); app.style.setProperty('--sb', b + 'px'); }
 dark = true; skin(); renderHoy(false); renderPedidos(false); renderDinero(false); renderCot(); renderTaller(); measure(); buildPiece();
 go('hoy', { instant: true }); awake(); arrive(0, 0, true); N.tema('noche');
-requestAnimationFrame(frame); enter(N.inicio() || 'hoy');
+requestAnimationFrame(frame); N.listo(); requestAnimationFrame(() => enter(N.inicio() || 'hoy'));
 new ResizeObserver(() => { endSlide(); measure(); price(); pager.scrollLeft = rawOf(cur, SUB.indexOf(PE.tab)) * pager.clientWidth; buildPiece(); renderTapes(); strands($('#din'), false); if (ROOM.on) rpg.scrollLeft = RK.indexOf(ROOM.k) * rpg.clientWidth; }).observe(app);
 if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { measure(); });
