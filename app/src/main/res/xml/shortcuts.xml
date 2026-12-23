@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Mantener el dedo en el ícono: tres atajos. MainActivity lee «ir». -->
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut android:shortcutId="cotizar" android:enabled="true" android:icon="@drawable/atajo_cotizar" android:shortcutShortLabel="@string/atajo_cotizar">
+        <intent android:action="android.intent.action.VIEW" android:targetPackage="mx.taller.app" android:targetClass="mx.taller.app.MainActivity">
+            <extra android:name="ir" android:value="cotizar" />
+        </intent>
+    </shortcut>
+    <shortcut android:shortcutId="cobrar" android:enabled="true" android:icon="@drawable/atajo_cobrar" android:shortcutShortLabel="@string/atajo_cobrar">
+        <intent android:action="android.intent.action.VIEW" android:targetPackage="mx.taller.app" android:targetClass="mx.taller.app.MainActivity">
+            <extra android:name="ir" android:value="cobrar" />
+        </intent>
+    </shortcut>
+    <shortcut android:shortcutId="despachar" android:enabled="true" android:icon="@drawable/atajo_despachar" android:shortcutShortLabel="@string/atajo_despachar">
+        <intent android:action="android.intent.action.VIEW" android:targetPackage="mx.taller.app" android:targetClass="mx.taller.app.MainActivity">
+            <extra android:name="ir" android:value="despachar" />
+        </intent>
+    </shortcut>
+</shortcuts>

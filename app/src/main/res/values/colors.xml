@@ -1,3 +1,4 @@
 <resources>
-    <color name="ic_background">#1E4A7A</color>
+    <color name="ic_background">#0E171C</color>
+    <color name="noche">#0E171C</color>
 </resources>

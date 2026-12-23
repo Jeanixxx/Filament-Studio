@@ -12,36 +12,41 @@ import taller.Cadencia
 import taller.Etapas
 import java.time.ZoneId
 
-/** Revisa cada 12 h entregas, cobros y recordatorios y avisa con una notificación del teléfono. */
+/** Lo que hay que avisar hoy: entregas, cobros, publicaciones, temporadas, material, mantenimiento y recordatorios. */
+suspend fun textosDeAviso(ctx: Context): List<String> {
+    val dao = TallerDb.get(ctx).dao()
+    val pedidos = dao.pedidos().first()
+    val pagado = dao.pagos().first().groupBy { it.pedidoId }.mapValues { e -> e.value.sumOf { it.montoCents } }
+    val finDeHoy = inicioDeDia() + DIA
+
+    val entregas = pedidos.count { it.estado != Estados.ENTREGADO && (it.entrega ?: Long.MAX_VALUE) < finDeHoy }
+    val cobros = pedidos.count {
+        (it.estado == Estados.LISTO || it.estado == Estados.ENTREGADO) && it.precioCents - (pagado[it.id] ?: 0L) > 0
+    }
+    val recordatorios = dao.recordatorios().first().filter { !it.hecho && it.fecha < finDeHoy }
+
+    val bajos = dao.materiales().first().filter { it.stock <= it.minimo }
+    val pedidosUi = pedidos.map { PedidoUi(it, pagado[it.id] ?: 0L) }
+    val tocan = dao.mantenimientos().first().filter { horasDeUso(it, pedidosUi) >= it.cadaHoras }
+
+    val publicar = dao.publicaciones().first().count { it.estado != Contenido.PUBLICADO && it.fecha < finDeHoy }
+    val temporadas = dao.promociones().first().filter { diasParaTemporada(it) in 0..it.anticipoDias }
+
+    return buildList {
+        if (entregas > 0) add("$entregas entrega(s) para hoy o atrasadas")
+        if (cobros > 0) add("$cobros cobro(s) pendiente(s)")
+        if (publicar > 0) add("$publicar publicación(es) para hoy o atrasadas")
+        temporadas.take(2).forEach { add("Prepara ${it.nombre}: faltan ${diasParaTemporada(it)} días") }
+        if (bajos.isNotEmpty()) add("Poco material: ${bajos.take(3).joinToString { it.nombre }}")
+        tocan.take(2).forEach { add("Mantenimiento: ${it.tarea} (${it.proceso})") }
+        recordatorios.take(3).forEach { add(it.titulo) }
+    }
+}
+
+/** Revisa cada 12 h lo pendiente y avisa con una notificación del teléfono. */
 class AvisosWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(ctx, params) {
     override suspend fun doWork(): Result {
-        val dao = TallerDb.get(applicationContext).dao()
-        val pedidos = dao.pedidos().first()
-        val pagado = dao.pagos().first().groupBy { it.pedidoId }.mapValues { e -> e.value.sumOf { it.montoCents } }
-        val finDeHoy = inicioDeDia() + DIA
-
-        val entregas = pedidos.count { it.estado != Estados.ENTREGADO && (it.entrega ?: Long.MAX_VALUE) < finDeHoy }
-        val cobros = pedidos.count {
-            (it.estado == Estados.LISTO || it.estado == Estados.ENTREGADO) && it.precioCents - (pagado[it.id] ?: 0L) > 0
-        }
-        val recordatorios = dao.recordatorios().first().filter { !it.hecho && it.fecha < finDeHoy }
-
-        val bajos = dao.materiales().first().filter { it.stock <= it.minimo }
-        val pedidosUi = pedidos.map { PedidoUi(it, pagado[it.id] ?: 0L) }
-        val tocan = dao.mantenimientos().first().filter { horasDeUso(it, pedidosUi) >= it.cadaHoras }
-
-        val publicar = dao.publicaciones().first().count { it.estado != Contenido.PUBLICADO && it.fecha < finDeHoy }
-        val temporadas = dao.promociones().first().filter { diasParaTemporada(it) in 0..it.anticipoDias }
-
-        val partes = buildList {
-            if (entregas > 0) add("$entregas entrega(s) para hoy o atrasadas")
-            if (cobros > 0) add("$cobros cobro(s) pendiente(s)")
-            if (publicar > 0) add("$publicar publicación(es) para hoy o atrasadas")
-            temporadas.take(2).forEach { add("Prepara ${it.nombre}: faltan ${diasParaTemporada(it)} días") }
-            if (bajos.isNotEmpty()) add("Poco material: ${bajos.take(3).joinToString { it.nombre }}")
-            tocan.take(2).forEach { add("Mantenimiento: ${it.tarea} (${it.proceso})") }
-            recordatorios.take(3).forEach { add(it.titulo) }
-        }
+        val partes = textosDeAviso(applicationContext)
         if (partes.isEmpty()) return Result.success()
 
         val nm = applicationContext.getSystemService(NotificationManager::class.java)
@@ -51,8 +56,8 @@ class AvisosWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(ctx
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
         val n = android.app.Notification.Builder(applicationContext, "avisos")
-            .setSmallIcon(android.R.drawable.ic_dialog_info)
-            .setContentTitle("Taller")
+            .setSmallIcon(R.drawable.ic_aviso)
+            .setContentTitle("Filament Studio")
             .setContentText(partes.joinToString(" · "))
             .setStyle(android.app.Notification.BigTextStyle().bigText(partes.joinToString("\n")))
             .setContentIntent(abrir)
@@ -80,7 +85,7 @@ class SeguimientoWorker(ctx: Context, params: WorkerParameters) : CoroutineWorke
         )
         val nombres = toca.take(4).joinToString(", ") { it.nombre.substringBefore(' ') } + if (toca.size > 4) "…" else ""
         nm.notify(2, android.app.Notification.Builder(applicationContext, "seguimiento")
-            .setSmallIcon(android.R.drawable.ic_dialog_info)
+            .setSmallIcon(R.drawable.ic_aviso)
             .setContentTitle("Te toca escribir a ${toca.size} cliente(s)")
             .setContentText(nombres)
             .setContentIntent(abrir).setAutoCancel(true).build())

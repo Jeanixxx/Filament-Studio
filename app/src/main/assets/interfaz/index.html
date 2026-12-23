@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Filament Studio</title>
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#0E171C">
+<link rel="preload" href="comfortaa.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<div id="stage">
+  <main id="app" data-theme-app="noche">
+    <div id="pager" tabindex="-1">
+      <section class="page" id="p-hoy" aria-label="Hoy"></section>
+      <div id="p-pedidos"></div>
+      <section class="page" id="p-cotizar" aria-label="Cotizar"></section>
+      <section class="page" id="p-dinero" aria-label="Dinero"></section>
+      <section class="page" id="p-taller" aria-label="Taller"></section>
+    </div>
+    <div id="room" role="region" aria-label="Sección del taller"></div>
+
+    <div id="dock"><i id="hilo"></i><i id="cabo"></i><nav id="nav" aria-label="Ventanas"></nav></div>
+    <div id="trash" aria-hidden="true"><svg id="trashwave" preserveAspectRatio="none" viewBox="0 0 400 60"></svg><span id="trashtext">Borrar</span></div>
+
+    <div id="veil" data-a="closesheet"></div>
+    <div id="sheet" role="dialog" aria-modal="true" aria-label="Hoja"></div>
+    <div id="lead" role="dialog" aria-modal="true" aria-label="Despachar"></div>
+
+    <div id="splash" aria-hidden="true"></div>
+    <div id="words" aria-hidden="true"><svg id="feed"><path/></svg><svg id="word" viewBox="-10 -10 432 125"></svg><span id="studio">studio</span><span id="firma"><b>Jean</b> Environment</span></div>
+
+    <canvas id="spool" aria-hidden="true"></canvas>
+    <div id="float" aria-hidden="true"></div>
+    <div id="toast" role="status"></div>
+  </main>
+</div>
+<script src="datos.js"></script>
+<script src="puente.js"></script>
+<script src="base.js"></script>
+<script src="carrete.js"></script>
+<script src="ventanas.js"></script>
+<script src="agenda.js"></script>
+<script src="cotizar.js"></script>
+<script src="taller.js"></script>
+<script src="hojas.js"></script>
+<script src="formas.js"></script>
+<script src="gestos.js"></script>
+</body>
+</html>

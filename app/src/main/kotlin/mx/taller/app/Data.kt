@@ -258,11 +258,8 @@ object Estados {
 @Dao
 interface TallerDao {
     @Query("SELECT * FROM Pedido ORDER BY id DESC") fun pedidos(): Flow<List<Pedido>>
-    @Insert suspend fun insertarPedido(p: Pedido): Long
+    @Insert(onConflict = OnConflictStrategy.REPLACE) suspend fun guardarPedido(p: Pedido)
     @Update suspend fun actualizarPedido(p: Pedido)
-    @Query("DELETE FROM Pedido WHERE id = :id") suspend fun borrarPedido(id: Long)
-    @Query("DELETE FROM Pago WHERE pedidoId = :id") suspend fun borrarPagosDe(id: Long)
-    @Query("DELETE FROM Tarea WHERE pedidoId = :id") suspend fun borrarTareasDe(id: Long)
 
     @Query("SELECT * FROM Cliente ORDER BY nombre") fun clientes(): Flow<List<Cliente>>
     @Insert(onConflict = OnConflictStrategy.REPLACE) suspend fun guardarCliente(c: Cliente)
@@ -273,16 +270,16 @@ interface TallerDao {
     @Insert suspend fun insertarRecordatorio(r: Recordatorio): Long
 
     @Query("SELECT * FROM Tarea ORDER BY id") fun tareas(): Flow<List<Tarea>>
-    @Insert suspend fun insertarTareas(t: List<Tarea>)
     @Insert(onConflict = OnConflictStrategy.REPLACE) suspend fun guardarTarea(t: Tarea)
-    @Query("DELETE FROM Tarea WHERE id = :id") suspend fun borrarTarea(id: Long)
 
     @Query("SELECT * FROM Pago") fun pagos(): Flow<List<Pago>>
     @Insert suspend fun insertarPago(p: Pago): Long
+    @Insert(onConflict = OnConflictStrategy.REPLACE) suspend fun guardarPago(p: Pago)
     @Query("DELETE FROM Pago WHERE id = :id") suspend fun borrarPago(id: Long)
 
     @Query("SELECT * FROM Gasto ORDER BY fecha DESC") fun gastos(): Flow<List<Gasto>>
     @Insert suspend fun insertarGasto(g: Gasto): Long
+    @Insert(onConflict = OnConflictStrategy.REPLACE) suspend fun guardarGasto(g: Gasto)
     @Query("DELETE FROM Gasto WHERE id = :id") suspend fun borrarGasto(id: Long)
 
     @Query("SELECT * FROM Pedido WHERE id = :id") suspend fun pedido(id: Long): Pedido?
@@ -290,27 +287,22 @@ interface TallerDao {
     @Query("SELECT * FROM Material ORDER BY nombre") fun materiales(): Flow<List<Material>>
     @Query("SELECT * FROM Material WHERE id = :id") suspend fun material(id: Long): Material?
     @Insert(onConflict = OnConflictStrategy.REPLACE) suspend fun guardarMaterial(m: Material)
-    @Query("DELETE FROM Material WHERE id = :id") suspend fun borrarMaterial(id: Long)
     @Query("DELETE FROM Material") suspend fun vaciarMateriales()
 
     @Query("SELECT * FROM Proveedor ORDER BY nombre") fun proveedores(): Flow<List<Proveedor>>
     @Insert(onConflict = OnConflictStrategy.REPLACE) suspend fun guardarProveedor(p: Proveedor)
-    @Query("DELETE FROM Proveedor WHERE id = :id") suspend fun borrarProveedor(id: Long)
     @Query("DELETE FROM Proveedor") suspend fun vaciarProveedores()
 
     @Query("SELECT * FROM Mantenimiento ORDER BY proceso, tarea") fun mantenimientos(): Flow<List<Mantenimiento>>
     @Insert(onConflict = OnConflictStrategy.REPLACE) suspend fun guardarMantenimiento(m: Mantenimiento)
-    @Query("DELETE FROM Mantenimiento WHERE id = :id") suspend fun borrarMantenimiento(id: Long)
     @Query("DELETE FROM Mantenimiento") suspend fun vaciarMantenimientos()
 
     @Query("SELECT * FROM Falla ORDER BY fecha DESC") fun fallas(): Flow<List<Falla>>
     @Insert(onConflict = OnConflictStrategy.REPLACE) suspend fun guardarFalla(f: Falla)
-    @Query("DELETE FROM Falla WHERE id = :id") suspend fun borrarFalla(id: Long)
     @Query("DELETE FROM Falla") suspend fun vaciarFallas()
 
     @Query("SELECT * FROM Feria ORDER BY fecha DESC") fun ferias(): Flow<List<Feria>>
     @Insert(onConflict = OnConflictStrategy.REPLACE) suspend fun guardarFeria(f: Feria)
-    @Query("DELETE FROM Feria WHERE id = :id") suspend fun borrarFeria(id: Long)
     @Query("DELETE FROM Feria") suspend fun vaciarFerias()
 
     @Query("SELECT * FROM Idea ORDER BY fecha DESC") fun ideas(): Flow<List<Idea>>
@@ -321,47 +313,36 @@ interface TallerDao {
 
     @Query("SELECT * FROM Diseno ORDER BY nombre") fun disenos(): Flow<List<Diseno>>
     @Insert(onConflict = OnConflictStrategy.REPLACE) suspend fun guardarDiseno(d: Diseno)
-    @Query("DELETE FROM Diseno WHERE id = :id") suspend fun borrarDiseno(id: Long)
     @Query("DELETE FROM Diseno") suspend fun vaciarDisenos()
 
     @Query("SELECT * FROM Publicacion ORDER BY fecha") fun publicaciones(): Flow<List<Publicacion>>
     @Insert(onConflict = OnConflictStrategy.REPLACE) suspend fun guardarPublicacion(p: Publicacion)
-    @Query("DELETE FROM Publicacion WHERE id = :id") suspend fun borrarPublicacion(id: Long)
     @Query("DELETE FROM Publicacion") suspend fun vaciarPublicaciones()
 
     @Query("SELECT * FROM Texto ORDER BY titulo") fun textos(): Flow<List<Texto>>
     @Insert(onConflict = OnConflictStrategy.REPLACE) suspend fun guardarTexto(t: Texto)
-    @Query("DELETE FROM Texto WHERE id = :id") suspend fun borrarTexto(id: Long)
     @Query("DELETE FROM Texto") suspend fun vaciarTextos()
 
     @Query("SELECT * FROM Promocion ORDER BY mes, dia") fun promociones(): Flow<List<Promocion>>
     @Insert(onConflict = OnConflictStrategy.REPLACE) suspend fun guardarPromocion(p: Promocion)
-    @Query("DELETE FROM Promocion WHERE id = :id") suspend fun borrarPromocion(id: Long)
     @Query("DELETE FROM Promocion") suspend fun vaciarPromociones()
 
     @Query("SELECT * FROM Prospecto ORDER BY proximo IS NULL, proximo") fun prospectos(): Flow<List<Prospecto>>
     @Insert(onConflict = OnConflictStrategy.REPLACE) suspend fun guardarProspecto(p: Prospecto)
-    @Query("DELETE FROM Prospecto WHERE id = :id") suspend fun borrarProspecto(id: Long)
     @Query("DELETE FROM Prospecto") suspend fun vaciarProspectos()
 
     @Query("SELECT * FROM Perfil ORDER BY proceso, nombre") fun perfiles(): Flow<List<Perfil>>
     @Insert(onConflict = OnConflictStrategy.REPLACE) suspend fun guardarPerfil(p: Perfil): Long
-    @Query("DELETE FROM Perfil WHERE id = :id") suspend fun borrarPerfil(id: Long)
     @Query("DELETE FROM Perfil") suspend fun vaciarPerfiles()
     @Query("SELECT * FROM Capa ORDER BY id") fun capas(): Flow<List<Capa>>
     @Insert(onConflict = OnConflictStrategy.REPLACE) suspend fun guardarCapa(c: Capa)
-    @Query("DELETE FROM Capa WHERE id = :id") suspend fun borrarCapa(id: Long)
-    @Query("DELETE FROM Capa WHERE perfilId = :id") suspend fun borrarCapasDe(id: Long)
     @Query("DELETE FROM Capa") suspend fun vaciarCapas()
     @Query("SELECT * FROM Ajuste ORDER BY id") fun ajustes(): Flow<List<Ajuste>>
     @Insert(onConflict = OnConflictStrategy.REPLACE) suspend fun guardarAjuste(a: Ajuste)
-    @Query("DELETE FROM Ajuste WHERE id = :id") suspend fun borrarAjuste(id: Long)
-    @Query("DELETE FROM Ajuste WHERE perfilId = :id") suspend fun borrarAjustesDe(id: Long)
     @Query("DELETE FROM Ajuste") suspend fun vaciarAjustes()
 
     @Query("SELECT * FROM GastoFijo ORDER BY concepto") fun gastosFijos(): Flow<List<GastoFijo>>
     @Insert(onConflict = OnConflictStrategy.REPLACE) suspend fun guardarGastoFijo(g: GastoFijo)
-    @Query("DELETE FROM GastoFijo WHERE id = :id") suspend fun borrarGastoFijo(id: Long)
 
     // Para restaurar un respaldo: se vacía todo y se vuelve a llenar dentro de una transacción.
     @Query("DELETE FROM Pedido") suspend fun vaciarPedidos()
@@ -470,14 +451,6 @@ val MIGRACION_6_7 = object : Migration(6, 7) {
         db.execSQL("CREATE TABLE IF NOT EXISTS Capa ($pk, perfilId INTEGER NOT NULL, etiqueta TEXT NOT NULL, capa TEXT NOT NULL, color TEXT NOT NULL, modo TEXT NOT NULL, velocidad REAL NOT NULL, potencia REAL NOT NULL, salida INTEGER NOT NULL, aire INTEGER NOT NULL)")
         db.execSQL("CREATE TABLE IF NOT EXISTS Ajuste ($pk, perfilId INTEGER NOT NULL, nombre TEXT NOT NULL, valor TEXT NOT NULL)")
     }
-}
-
-/** Pasos que se crean solos al abrir un pedido, según la máquina. */
-fun pasosDe(proceso: String): List<String> = when (proceso) {
-    "Láser" -> listOf("Diseño aprobado", "Corte / grabado", "Acabado", "Empaque")
-    "Resina" -> listOf("Archivo y soportes", "Impresión", "Lavado", "Curado", "Quitar soportes", "Empaque")
-    "Filamento" -> listOf("Archivo", "Impresión", "Quitar soportes", "Acabado", "Empaque")
-    else -> listOf("Diseño aprobado", "Corte", "Depilado", "Transfer y colocación", "Empaque")
 }
 
 /** Tarifas editables (en pesos). key, etiqueta, valor inicial. */

@@ -1,13 +1,13 @@
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
-    id("org.jetbrains.kotlin.plugin.compose")
     id("com.google.devtools.ksp")
 }
 
 // En GitHub Actions el número de ejecución sube solo: cada build es una versión mayor
 // y Android la instala ENCIMA de la anterior sin borrar los datos.
-val buildNumber = (System.getenv("GITHUB_RUN_NUMBER") ?: "1").toInt()
+// NUMERO_VERSION solo lo usa la prueba en teléfono, para poder instalarse encima de una versión publicada.
+val buildNumber = (System.getenv("NUMERO_VERSION") ?: System.getenv("GITHUB_RUN_NUMBER") ?: "1").toInt()
 
 android {
     namespace = "mx.taller.app"
@@ -18,7 +18,7 @@ android {
         minSdk = 26
         targetSdk = 35
         versionCode = buildNumber
-        versionName = "0.8.$buildNumber" // 0.8: conexión con Aurora
+        versionName = "0.9.$buildNumber" // 0.9: interfaz nueva «Filament Studio · Jean Environment»
         buildConfigField("String", "GITHUB_REPO", "\"Jeanixxx/Filament-Studio\"")
         // Huella SHA-256 del certificado con que se publican las APK de Aurora (release «ultima» de Jeanixxx/Aurora).
         // Es un dato público del certificado. Solo esa Aurora puede usar el Taller; -PauroraSha256=… la cambia.
@@ -45,7 +45,6 @@ android {
     }
 
     buildFeatures {
-        compose = true
         buildConfig = true
     }
 
@@ -59,15 +58,10 @@ android {
 dependencies {
     implementation(project(":core"))
 
-    implementation(platform("androidx.compose:compose-bom:2024.12.01"))
-    implementation("androidx.compose.ui:ui")
-    implementation("androidx.compose.foundation:foundation")
-    implementation("androidx.compose.animation:animation")
-    implementation("androidx.compose.material3:material3")
-    implementation("androidx.compose.material:material-icons-core")
-    implementation("androidx.activity:activity-compose:1.9.3")
-    implementation("androidx.lifecycle:lifecycle-viewmodel-compose:2.8.7")
-    implementation("androidx.lifecycle:lifecycle-runtime-compose:2.8.7")
+    implementation("androidx.core:core-ktx:1.15.0")
+    implementation("androidx.activity:activity-ktx:1.9.3")
+    implementation("androidx.lifecycle:lifecycle-runtime-ktx:2.8.7")
+    implementation("androidx.webkit:webkit:1.12.1") // la interfaz (assets/interfaz) se dibuja en un WebView
 
     implementation("androidx.room:room-runtime:2.6.1")
     implementation("androidx.room:room-ktx:2.6.1")

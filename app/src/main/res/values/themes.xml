@@ -1,3 +1,6 @@
 <resources>
-    <style name="Theme.Taller" parent="@android:style/Theme.Material.Light.NoActionBar" />
+    <!-- El fondo es el de la entrada: del ícono al hilo no se ve ningún salto. -->
+    <style name="Theme.Taller" parent="@android:style/Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/noche</item>
+    </style>
 </resources>

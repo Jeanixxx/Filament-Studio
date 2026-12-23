@@ -29,20 +29,20 @@ jobs:
         run: ./gradlew :app:assembleRelease --no-daemon
 
       - name: Nombrar APK
-        run: cp app/build/outputs/apk/release/app-release.apk Taller-v0.8.${{ github.run_number }}.apk
+        run: cp app/build/outputs/apk/release/app-release.apk Filament-Studio-v0.9.${{ github.run_number }}.apk
 
       - uses: actions/upload-artifact@v4
         with:
-          name: Taller-apk
-          path: Taller-v0.8.${{ github.run_number }}.apk
+          name: Filament-Studio-apk
+          path: Filament-Studio-v0.9.${{ github.run_number }}.apk
 
       # Solo main publica: la app busca actualizaciones en las releases y no debe ofrecer una rama de prueba.
       - name: Publicar release
         if: github.ref == 'refs/heads/main'
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v0.8.${{ github.run_number }}
+          tag_name: v0.9.${{ github.run_number }}
           target_commitish: ${{ github.sha }}
-          name: Taller v0.8.${{ github.run_number }}
+          name: Filament Studio v0.9.${{ github.run_number }}
           generate_release_notes: true
-          files: Taller-v0.8.${{ github.run_number }}.apk
+          files: Filament-Studio-v0.9.${{ github.run_number }}.apk

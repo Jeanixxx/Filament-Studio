@@ -1,0 +1,9 @@
+<!-- El mismo carrete en un solo color, para los íconos con el tono del fondo de pantalla (Android 13+). -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp"
+    android:viewportWidth="108" android:viewportHeight="108">
+    <path android:pathData="M24.6,54a29.4,29.4 0 1,0 58.8,0a29.4,29.4 0 1,0 -58.8,0" android:strokeColor="#FFFFFF" android:strokeWidth="3.6" />
+    <path android:pathData="M30.8,54a23.2,23.2 0 1,0 46.4,0a23.2,23.2 0 1,0 -46.4,0" android:strokeColor="#FFFFFF" android:strokeWidth="2.4" />
+    <path android:pathData="M35.6,54a18.4,18.4 0 1,0 36.8,0a18.4,18.4 0 1,0 -36.8,0" android:strokeColor="#FFFFFF" android:strokeWidth="2.4" />
+    <path android:pathData="M43.6,54a10.4,10.4 0 1,0 20.8,0a10.4,10.4 0 1,0 -20.8,0" android:strokeColor="#FFFFFF" android:strokeWidth="5" />
+</vector>

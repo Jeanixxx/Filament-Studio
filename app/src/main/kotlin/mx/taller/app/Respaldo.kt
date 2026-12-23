@@ -16,10 +16,18 @@ object Respaldo {
     private fun JSONObject.realOpc(k: String): Double? = if (has(k) && !isNull(k)) getDouble(k) else null
     private fun JSONObject.textoOpc(k: String): String? = if (has(k) && !isNull(k)) getString(k) else null
 
-    suspend fun exportar(ctx: Context, uri: Uri) {
-        val d = TallerDb.get(ctx).dao()
+    /** Las tablas con el nombre que llevan en el respaldo y en la interfaz (puente.js) -> el que tienen en la base. */
+    val tablas = mapOf(
+        "pedidos" to "Pedido", "pagos" to "Pago", "gastos" to "Gasto", "gastosFijos" to "GastoFijo", "clientes" to "Cliente",
+        "recordatorios" to "Recordatorio", "tareas" to "Tarea", "materiales" to "Material", "proveedores" to "Proveedor",
+        "mantenimientos" to "Mantenimiento", "fallas" to "Falla", "ferias" to "Feria", "ideas" to "Idea", "disenos" to "Diseno",
+        "publicaciones" to "Publicacion", "textos" to "Texto", "promociones" to "Promocion", "prospectos" to "Prospecto",
+        "perfiles" to "Perfil", "capas" to "Capa", "ajustes" to "Ajuste",
+    )
+
+    /** Todo lo guardado, tabla por tabla. Lo usan el respaldo y la interfaz, para que las dos lean exactamente lo mismo. */
+    suspend fun datos(d: TallerDao): JSONObject {
         val o = JSONObject()
-        o.put("app", "taller"); o.put("version", 7); o.put("fecha", System.currentTimeMillis())
         o.put("pedidos", d.pedidos().first().arr {
             JSONObject().put("id", it.id).put("cliente", it.cliente).put("descripcion", it.descripcion)
                 .put("proceso", it.proceso).put("piezas", it.piezas).put("costo", it.costoCents).put("precio", it.precioCents)
@@ -106,6 +114,13 @@ object Respaldo {
         })
         o.put("tarifas", d.settings().first().arr { JSONObject().put("key", it.key).put("value", it.value) })
 
+        return o
+    }
+
+    suspend fun exportar(ctx: Context, uri: Uri) {
+        val o = datos(TallerDb.get(ctx).dao())
+        o.put("app", "taller"); o.put("version", 7); o.put("fecha", System.currentTimeMillis())
+        o.put("interfaz", Puente.extra(ctx))
         val salida = ctx.contentResolver.openOutputStream(uri, "wt") ?: error("No se pudo abrir el archivo")
         salida.use { it.write(o.toString().toByteArray(Charsets.UTF_8)) }
     }
@@ -124,69 +139,52 @@ object Respaldo {
             d.vaciarClientes(); d.vaciarRecordatorios(); d.vaciarTareas(); d.vaciarSettings()
             d.vaciarMateriales(); d.vaciarProveedores(); d.vaciarMantenimientos(); d.vaciarFallas(); d.vaciarFerias(); d.vaciarIdeas(); d.vaciarDisenos()
             d.vaciarPublicaciones(); d.vaciarTextos(); d.vaciarPromociones(); d.vaciarProspectos(); d.vaciarPerfiles(); d.vaciarCapas(); d.vaciarAjustes()
-            o.lista("pedidos").forEach {
-                d.insertarPedido(Pedido(it.getLong("id"), it.getString("cliente"), it.getString("descripcion"),
-                    it.getString("proceso"), it.getInt("piezas"), it.getLong("costo"), it.getLong("precio"),
-                    it.getString("estado"), it.getLong("creado"), it.largoOpc("entrega"), it.textoOpc("origen"),
-                    it.largoOpc("materialId"), it.realOpc("consumo"), it.realOpc("horasMaquina")))
-            }
-            o.lista("pagos").forEach { d.insertarPago(Pago(it.getLong("id"), it.getLong("pedidoId"), it.getLong("monto"), it.getLong("fecha"))) }
-            o.lista("gastos").forEach {
-                d.insertarGasto(Gasto(it.getLong("id"), it.getString("concepto"), it.getString("categoria"), it.getLong("monto"), it.getLong("fecha")))
-            }
-            o.lista("gastosFijos").forEach {
-                d.guardarGastoFijo(GastoFijo(it.getLong("id"), it.getString("concepto"), it.getString("categoria"), it.getLong("monto")))
-            }
-            o.lista("clientes").forEach { d.guardarCliente(Cliente(it.getLong("id"), it.getString("nombre"), it.getString("telefono"))) }
-            o.lista("recordatorios").forEach {
-                d.guardarRecordatorio(Recordatorio(it.getLong("id"), it.getString("titulo"), it.getLong("fecha"), it.getString("repite"), it.getBoolean("hecho")))
-            }
-            o.lista("tareas").forEach { d.guardarTarea(Tarea(it.getLong("id"), it.getLong("pedidoId"), it.getString("texto"), it.getBoolean("hecha"))) }
-            o.lista("materiales").forEach {
-                d.guardarMaterial(Material(it.getLong("id"), it.getString("nombre"), it.getString("proceso"), it.getString("unidad"),
-                    it.getDouble("stock"), it.getDouble("minimo"), it.getString("proveedor")))
-            }
-            o.lista("proveedores").forEach { d.guardarProveedor(Proveedor(it.getLong("id"), it.getString("nombre"), it.getString("telefono"), it.getString("notas"))) }
-            o.lista("mantenimientos").forEach {
-                d.guardarMantenimiento(Mantenimiento(it.getLong("id"), it.getString("proceso"), it.getString("tarea"), it.getDouble("cadaHoras"), it.getLong("desde")))
-            }
-            o.lista("fallas").forEach {
-                d.guardarFalla(Falla(it.getLong("id"), it.getLong("fecha"), it.getString("tipo"), it.getString("proceso"), it.getString("descripcion"), it.getLong("costo")))
-            }
-            o.lista("ferias").forEach {
-                d.guardarFeria(Feria(it.getLong("id"), it.getString("nombre"), it.getLong("fecha"), it.getString("llevado"), it.getLong("gasto"), it.getLong("ventas")))
-            }
-            o.lista("ideas").forEach { d.guardarIdea(Idea(it.getLong("id"), it.getString("titulo"), it.getString("nota"), it.getString("estado"), it.getLong("fecha"))) }
-            o.lista("disenos").forEach { d.guardarDiseno(Diseno(it.getLong("id"), it.getString("nombre"), it.getString("fuente"), it.getString("licencia"))) }
-            o.lista("publicaciones").forEach {
-                d.guardarPublicacion(Publicacion(it.getLong("id"), it.getString("titulo"), it.getString("texto"), it.getString("plataforma"),
-                    it.getString("estado"), it.getLong("fecha"), it.getString("material")))
-            }
-            o.lista("textos").forEach { d.guardarTexto(Texto(it.getLong("id"), it.getString("titulo"), it.getString("contenido"), it.getString("tipo"))) }
-            o.lista("promociones").forEach {
-                d.guardarPromocion(Promocion(it.getLong("id"), it.getString("nombre"), it.getInt("mes"), it.getInt("dia"), it.getString("notas"), it.getInt("anticipoDias")))
-            }
-            o.lista("prospectos").forEach {
-                d.guardarProspecto(Prospecto(
-                    id = it.getLong("id"), nombre = it.getString("nombre"), whatsapp = it.getString("whatsapp"),
-                    producto = it.getString("producto"), detalle = it.getString("detalle"),
-                    presupuestoCents = it.getLong("presupuesto"), etapa = it.getString("etapa"), calor = it.getString("calor"),
-                    ultimoContacto = it.largoOpc("ultimoContacto"), proximo = it.largoOpc("proximo"),
-                    toques = it.getInt("toques"), sinRespuesta = it.getInt("sinRespuesta"), notas = it.getString("notas"),
-                    permiso = it.getBoolean("permiso"), permisoFecha = it.largoOpc("permisoFecha"),
-                    noContactar = it.getBoolean("noContactar"), motivoPerdida = it.getString("motivoPerdida"),
-                    cicloInicio = it.getLong("cicloInicio"), creado = it.getLong("creado"),
+            (tablas.keys + "tarifas").forEach { t -> o.lista(t).forEach { guardar(d, t, it) } }
+        }
+        Puente.guardarExtra(ctx, o.optJSONObject("interfaz") ?: JSONObject())
+    }
+
+    /** Guarda un renglón en su tabla: si ese id ya existe, lo reemplaza. Lo usan restaurar un respaldo y la interfaz. */
+    suspend fun guardar(d: TallerDao, tabla: String, it: JSONObject) {
+        when (tabla) {
+            "pedidos" -> d.guardarPedido(Pedido(it.getLong("id"), it.getString("cliente"), it.getString("descripcion"),
+                it.getString("proceso"), it.getInt("piezas"), it.getLong("costo"), it.getLong("precio"),
+                it.getString("estado"), it.getLong("creado"), it.largoOpc("entrega"), it.textoOpc("origen"),
+                it.largoOpc("materialId"), it.realOpc("consumo"), it.realOpc("horasMaquina")))
+            "pagos" -> d.guardarPago(Pago(it.getLong("id"), it.getLong("pedidoId"), it.getLong("monto"), it.getLong("fecha")))
+            "gastos" -> d.guardarGasto(Gasto(it.getLong("id"), it.getString("concepto"), it.getString("categoria"), it.getLong("monto"), it.getLong("fecha")))
+            "gastosFijos" -> d.guardarGastoFijo(GastoFijo(it.getLong("id"), it.getString("concepto"), it.getString("categoria"), it.getLong("monto")))
+            "clientes" -> d.guardarCliente(Cliente(it.getLong("id"), it.getString("nombre"), it.getString("telefono")))
+            "recordatorios" -> d.guardarRecordatorio(Recordatorio(it.getLong("id"), it.getString("titulo"), it.getLong("fecha"), it.getString("repite"), it.getBoolean("hecho")))
+            "tareas" -> d.guardarTarea(Tarea(it.getLong("id"), it.getLong("pedidoId"), it.getString("texto"), it.getBoolean("hecha")))
+            "materiales" -> d.guardarMaterial(Material(it.getLong("id"), it.getString("nombre"), it.getString("proceso"), it.getString("unidad"),
+                it.getDouble("stock"), it.getDouble("minimo"), it.getString("proveedor")))
+            "proveedores" -> d.guardarProveedor(Proveedor(it.getLong("id"), it.getString("nombre"), it.getString("telefono"), it.getString("notas")))
+            "mantenimientos" -> d.guardarMantenimiento(Mantenimiento(it.getLong("id"), it.getString("proceso"), it.getString("tarea"), it.getDouble("cadaHoras"), it.getLong("desde")))
+            "fallas" -> d.guardarFalla(Falla(it.getLong("id"), it.getLong("fecha"), it.getString("tipo"), it.getString("proceso"), it.getString("descripcion"), it.getLong("costo")))
+            "ferias" -> d.guardarFeria(Feria(it.getLong("id"), it.getString("nombre"), it.getLong("fecha"), it.getString("llevado"), it.getLong("gasto"), it.getLong("ventas")))
+            "ideas" -> d.guardarIdea(Idea(it.getLong("id"), it.getString("titulo"), it.getString("nota"), it.getString("estado"), it.getLong("fecha")))
+            "disenos" -> d.guardarDiseno(Diseno(it.getLong("id"), it.getString("nombre"), it.getString("fuente"), it.getString("licencia")))
+            "publicaciones" -> d.guardarPublicacion(Publicacion(it.getLong("id"), it.getString("titulo"), it.getString("texto"), it.getString("plataforma"),
+                it.getString("estado"), it.getLong("fecha"), it.getString("material")))
+            "textos" -> d.guardarTexto(Texto(it.getLong("id"), it.getString("titulo"), it.getString("contenido"), it.getString("tipo")))
+            "promociones" -> d.guardarPromocion(Promocion(it.getLong("id"), it.getString("nombre"), it.getInt("mes"), it.getInt("dia"), it.getString("notas"), it.getInt("anticipoDias")))
+            "prospectos" -> d.guardarProspecto(Prospecto(
+                id = it.getLong("id"), nombre = it.getString("nombre"), whatsapp = it.getString("whatsapp"),
+                producto = it.getString("producto"), detalle = it.getString("detalle"),
+                presupuestoCents = it.getLong("presupuesto"), etapa = it.getString("etapa"), calor = it.getString("calor"),
+                ultimoContacto = it.largoOpc("ultimoContacto"), proximo = it.largoOpc("proximo"),
+                toques = it.getInt("toques"), sinRespuesta = it.getInt("sinRespuesta"), notas = it.getString("notas"),
+                permiso = it.getBoolean("permiso"), permisoFecha = it.largoOpc("permisoFecha"),
+                noContactar = it.getBoolean("noContactar"), motivoPerdida = it.getString("motivoPerdida"),
+                cicloInicio = it.getLong("cicloInicio"), creado = it.getLong("creado"),
                 ))
-            }
-            o.lista("perfiles").forEach {
-                d.guardarPerfil(Perfil(it.getLong("id"), it.getString("proceso"), it.getString("nombre"), it.getString("notas"), it.getString("unidad")))
-            }
-            o.lista("capas").forEach {
-                d.guardarCapa(Capa(it.getLong("id"), it.getLong("perfilId"), it.getString("etiqueta"), it.getString("capa"), it.getString("color"),
-                    it.getString("modo"), it.getDouble("velocidad"), it.getDouble("potencia"), it.getBoolean("salida"), it.getBoolean("aire")))
-            }
-            o.lista("ajustes").forEach { d.guardarAjuste(Ajuste(it.getLong("id"), it.getLong("perfilId"), it.getString("nombre"), it.getString("valor"))) }
-            o.lista("tarifas").forEach { d.guardarSetting(Setting(it.getString("key"), it.getDouble("value"))) }
+            "perfiles" -> d.guardarPerfil(Perfil(it.getLong("id"), it.getString("proceso"), it.getString("nombre"), it.getString("notas"), it.getString("unidad")))
+            "capas" -> d.guardarCapa(Capa(it.getLong("id"), it.getLong("perfilId"), it.getString("etiqueta"), it.getString("capa"), it.getString("color"),
+                it.getString("modo"), it.getDouble("velocidad"), it.getDouble("potencia"), it.getBoolean("salida"), it.getBoolean("aire")))
+            "ajustes" -> d.guardarAjuste(Ajuste(it.getLong("id"), it.getLong("perfilId"), it.getString("nombre"), it.getString("valor")))
+            "tarifas" -> d.guardarSetting(Setting(it.getString("key"), it.getDouble("value")))
+            else -> error("no existe la tabla «$tabla»")
         }
     }
 }
