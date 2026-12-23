@@ -41,6 +41,9 @@ fun TallerScreen(
     seccion: String?, alCambiarSeccion: (String?) -> Unit,
 ) {
     val prospectos by vm.prospectos.collectAsStateWithLifecycle()
+    val perfiles by vm.perfiles.collectAsStateWithLifecycle()
+    val capas by vm.capas.collectAsStateWithLifecycle()
+    val ajustes by vm.ajustes.collectAsStateWithLifecycle()
     val materiales by vm.materiales.collectAsStateWithLifecycle()
     val proveedores by vm.proveedores.collectAsStateWithLifecycle()
     val mantenimientos by vm.mantenimientos.collectAsStateWithLifecycle()
@@ -83,6 +86,7 @@ fun TallerScreen(
                 Mosaico("Seguimiento", Icons.Default.Phone, if (tocan > 0) "Te toca escribir a $tocan" else "${prospectos.size} prospectos", tocan > 0),
                 Mosaico("Inventario", Icons.Default.AccountBox, if (bajos > 0) "$bajos por comprar" else "Todo en orden", bajos > 0),
                 Mosaico("Mantenimiento", Icons.Default.Build, if (tocanMant > 0) "$tocanMant por hacer" else "Al corriente", tocanMant > 0),
+                Mosaico("Parámetros", Icons.Default.Create, if (perfiles.isEmpty()) "Velocidad y potencia por material" else "${perfiles.size} perfiles", false),
                 Mosaico("Fallas", Icons.Default.Warning, "Perdido: ${perdido.money()}", false),
                 Mosaico("Redes", Icons.Default.Share, if (publicar > 0) "$publicar para hoy" else "Sin pendientes", publicar > 0),
                 Mosaico("Ferias", Icons.Default.Place, "${ferias.size} registradas", false),
@@ -102,6 +106,7 @@ fun TallerScreen(
             CompositionLocalProvider(LocalAtras provides { alCambiarSeccion(null) }) {
                 when (sec) {
                     "Seguimiento" -> SeguimientoScreen(prospectos, vm, avisar)
+                    "Parámetros" -> ParametrosScreen(perfiles, capas, ajustes, vm, avisar)
                     "Inventario" -> InventarioScreen(materiales, proveedores, vm, avisar)
                     "Mantenimiento" -> MantenimientoScreen(mantenimientos, pedidos, vm, avisar)
                     "Fallas" -> FallasScreen(fallas, vm, avisar)

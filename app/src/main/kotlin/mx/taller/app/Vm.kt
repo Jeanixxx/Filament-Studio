@@ -67,6 +67,9 @@ class TallerViewModel(app: Application) : AndroidViewModel(app) {
     val textos = dao.textos().estado(emptyList())
     val promociones = dao.promociones().estado(emptyList())
     val prospectos = dao.prospectos().estado(emptyList())
+    val perfiles = dao.perfiles().estado(emptyList())
+    val capas = dao.capas().estado(emptyList())
+    val ajustes = dao.ajustes().estado(emptyList())
     val tareas = dao.tareas().estado(emptyList())
     val pedidos = combine(dao.pedidos(), dao.pagos()) { ps, pgs ->
         val pagado = pgs.groupBy { it.pedidoId }.mapValues { e -> e.value.sumOf { it.montoCents } }
@@ -222,5 +225,36 @@ class TallerViewModel(app: Application) : AndroidViewModel(app) {
             calor = when (etapa) { Etapas.GANADO -> Calor.CALIENTE; Etapas.PERDIDO -> Calor.FRIO; else -> p.calor },
             motivoPerdida = if (etapa == Etapas.PERDIDO) motivo else "",
         ))
+    }
+
+    // ----- Parámetros por material -----
+    fun guardar(c: Capa) = viewModelScope.launch { dao.guardarCapa(c) }
+    fun borrar(c: Capa) = viewModelScope.launch { dao.borrarCapa(c.id) }
+    fun guardar(a: Ajuste) = viewModelScope.launch { dao.guardarAjuste(a) }
+    fun borrar(a: Ajuste) = viewModelScope.launch { dao.borrarAjuste(a.id) }
+    fun guardar(p: Perfil) = viewModelScope.launch { dao.guardarPerfil(p) }
+
+    fun nuevoPerfil(p: Perfil, alTerminar: (Long) -> Unit = {}) = viewModelScope.launch { alTerminar(dao.guardarPerfil(p)) }
+
+    fun borrarPerfil(p: Perfil) = viewModelScope.launch {
+        dao.borrarCapasDe(p.id); dao.borrarAjustesDe(p.id); dao.borrarPerfil(p.id)
+    }
+
+    fun restaurarPerfil(p: Perfil, capas: List<Capa>, ajustes: List<Ajuste>) = viewModelScope.launch {
+        dao.guardarPerfil(p); capas.forEach { dao.guardarCapa(it) }; ajustes.forEach { dao.guardarAjuste(it) }
+    }
+
+    /** Las capas de la captura de LightBurn (Cuts / Layers) que compartió el usuario. */
+    fun cargarPerfilDeLightBurn() = viewModelScope.launch {
+        val id = dao.guardarPerfil(Perfil(
+            proceso = "Láser", nombre = "Mis capas de LightBurn (pon el material)",
+            notas = "Copiadas de Cuts / Layers. Cambia el nombre al material al que corresponden.",
+        ))
+        listOf(
+            Capa(perfilId = id, etiqueta = "C01", capa = "01", color = "#0000FF", modo = "Line", velocidad = 630.0, potencia = 90.0, salida = true, aire = true),
+            Capa(perfilId = id, etiqueta = "C02", capa = "00", color = "#00264D", modo = "Line", velocidad = 340.0, potencia = 90.0, salida = true, aire = true),
+            Capa(perfilId = id, etiqueta = "C02", capa = "02", color = "#FF0000", modo = "Fill", velocidad = 6000.0, potencia = 20.0, salida = false, aire = true),
+            Capa(perfilId = id, etiqueta = "C03", capa = "03", color = "#00C800", modo = "Line", velocidad = 6000.0, potencia = 93.0, salida = false, aire = true),
+        ).forEach { dao.guardarCapa(it) }
     }
 }
