@@ -85,6 +85,7 @@ time.sleep(1); revisa("regresar en Hoy sale de la app", not T.alfrente()); foto(
 sh(f"am force-stop {PAQ}"); T.abre("--es ir cotizar"); T.espera("entering===1"); time.sleep(2); foto("26-atajo"); revisa("atajo abre Cotizar", js("PAGES[cur]") == "cotizar", donde())
 
 T.pelicula("enter('hoy')")
+T.rehace()
 T.fin()
 c = bajar(); revisa("base migrada a la 7", c.execute("PRAGMA user_version").fetchone()[0] == 7); revisa("base sana", c.execute("PRAGMA integrity_check").fetchone()[0] == "ok")
 ahora = cuentas(c); print(ahora); revisa("no se perdió nada", all(ahora.get(t, 0) >= n for t, n in antes.items()), {t: (n, ahora.get(t)) for t, n in antes.items() if ahora.get(t, 0) < n})

@@ -22,7 +22,12 @@ class Telefono:
         return r.stdout if bin else r.stdout.decode("utf-8", "replace")
 
     def sh(s, c): return s.adb("shell", c, ok=False)
-    def foto(s, n): open(f"{s.salida}/{n}.png", "wb").write(s.adb("exec-out", "screencap", "-p", bin=True)); print("foto", n)
+    def foto(s, n):
+        """Una captura; si el emulador la corta a medias, se descarta."""
+        d = s.adb("exec-out", "screencap", "-p", ok=False, bin=True)
+        if d.endswith(b"IEND\xaeB`\x82"): open(f"{s.salida}/{n}.png", "wb").write(d); print("foto", n)
+        else: print("foto", n, "(no salió)")
+
     def pid(s): return s.sh(f"pidof {s.paq}").strip().split(" ")[0]
     def alfrente(s): return s.paq in s.sh("dumpsys window | grep -E mCurrentFocus")
     def regresa(s, pausa=1.2): s.sh("input keyevent BACK"); time.sleep(pausa)
@@ -30,13 +35,19 @@ class Telefono:
     def revisa(s, que, si, extra=""):
         if si: s.bien += 1
         else: s.fallas.append(que)
-        print("bien" if si else "MAL ", que, "" if si else str(extra)[:300], flush=True)
+        print("bien" if si else "MAL ", que, "" if si else str(extra)[:900], flush=True)
 
     def prepara(s):
         """Deja quieto al emulador: sin la tienda (se actualiza y cierra la app), sin su lanzador (se traba y su aviso tapa la pantalla) y sin avisos de «no responde»."""
         s.adb("root", ok=False); time.sleep(3); s.adb("wait-for-device")
         for p in ("com.android.vending", "com.google.android.apps.nexuslauncher"): s.sh(f"pm disable-user --user 0 {p}")
         s.sh("settings put global hide_error_dialogs 1"); s.sh("settings put global anr_show_background 0"); s.sh("cmd uimode night yes"); s.sh("cmd uimode night no"); time.sleep(8); print("fecha", s.sh("date").strip())
+
+    def porque(s):
+        """Por qué Android cerró la app, según él mismo (dumpsys activity exit-info), y lo que quedó escrito cerca."""
+        r = s.sh(f"dumpsys activity exit-info {s.paq}"); print("      " + "\n      ".join(re.sub(r"\s+", " ", x)[:420] for x in re.findall(r"ApplicationExitInfo #\d+:.*?(?=ApplicationExitInfo #|\Z)", r, re.S)[:3]))
+        for l in s.sh("logcat -b all -d").splitlines():
+            if re.search(r"E AndroidRuntime|Fatal signal|>>> " + re.escape(s.paq) + r"|" + re.escape(s.paq) + r".*(depends on provider|has died|ANR)|(Killing|ANR in).*" + re.escape(s.paq) + r"|Render process|renderer", l): print("     ", l[:260])
 
     # ----- abrir y mirar por dentro
     def abre(s, extra="", espera=60):
@@ -55,6 +66,7 @@ class Telefono:
                     s.cdp("Runtime.evaluate", expression="if(!window.__p){window.__p={max:0,t:performance.now()};setInterval(()=>{const n=performance.now();if(n-__p.t>__p.max){__p.max=n-__p.t;__p.donde=typeof PAGES!=='undefined'?PAGES[cur]:''}__p.t=n},40)}"); return
                 except Exception as e: err = e
             time.sleep(1)
+        s.porque(); open(f"{s.salida}/registro.txt", "w").write(s.sh("logcat -b all -d"))
         raise SystemExit(f"no pude mirar dentro de la app: {err if p else 'no está abierta'}")
 
     def cdp(s, m, **p):
@@ -75,8 +87,9 @@ class Telefono:
                 if "exceptionDetails" in r: raise ValueError(r["exceptionDetails"].get("exception", {}).get("description", "error"))
                 return r["result"].get("value")
             except (OSError, websocket.WebSocketException) as x:
-                if s.pid() == s.pidws: print(f"   (se cortó la conexión con la página: {type(x).__name__} tras {time.time() - t0:.1f} s; la retomo)"); s.conecta(); continue
-                print("  (la app se cerró sola; la abro otra vez)"); s.abre(); s.espera("entering===1", 30)
+                time.sleep(1.5)
+                if s.pid() == s.pidws: print(f"   (Android rehizo la ventana o se cortó la conexión: {type(x).__name__} tras {time.time() - t0:.1f} s; la retomo)"); s.conecta(); continue
+                print("  (la app se cerró sola; la abro otra vez)"); s.porque(); s.abre(); s.espera("entering===1", 30)
         raise SystemExit("la app no se queda abierta")
 
     def espera(s, e, seg=30):
@@ -88,6 +101,15 @@ class Telefono:
             time.sleep(.4)
         return False
 
+    def rehace(s, veces=(.3, .7, 1.1, 1.6, 2.4)):
+        """Android rehace la ventana a medio arranque (aquí, cambiando los botones de navegación): la app no debe cerrarse."""
+        cierres = lambda: [x for x in s.sh("logcat -d").splitlines() if "E AndroidRuntime" in x]; antes = len(cierres()); barra = "com.android.internal.systemui.navbar."
+        for t in veces:
+            s.sh(f"am force-stop {s.paq}"); s.sh(f"am start -n {s.paq}/.MainActivity"); time.sleep(t)
+            s.sh(f"cmd overlay enable-exclusive --category {barra}threebutton"); time.sleep(5); s.sh(f"cmd overlay enable-exclusive --category {barra}gestural"); time.sleep(3)
+        l = cierres()[antes:]; s.revisa("rehacer la ventana al arrancar no la cierra", not l, "\n".join(x[33:] for x in l[:9]))
+        print("   veces que Android la rehizo:", s.sh("logcat -d | grep -c 'finishDrawing of relaunch.*" + s.paq + "'").strip())
+
     def pelicula(s, abrir, n=9):
         """Repite la entrada con la app ya cargada y la retrata: así se ve la película, no la espera del emulador."""
         js = s.js; js("window.__f=0;window.__t=performance.now();if(!window.__cf){window.__cf=1;(function f(){__f++;requestAnimationFrame(f)})()};0"); js("prefs.visto='';" + abrir + ";0")
@@ -95,13 +117,8 @@ class Telefono:
         print("cuadros por segundo en la entrada:", js("Math.round(__f/(performance.now()-__t)*1000)")); s.espera("entering===1", 20)
 
     def memoria(s, donde):
-        """Cuánta memoria usa la app (y su WebView) y cuánta el emulador por fuera, en MB."""
-        def mb(p):
-            r = s.sh(f"dumpsys meminfo {p}"); g = lambda k: next((int(re.sub(r"\D", "", x)) // 1024 for x in re.findall(k + r":?\s+([\d,]+)", r)), 0)
-            return f"total {g('TOTAL PSS') or g('TOTAL')}, gráficos {g('Graphics')}, nativa {g('Native Heap')}"
-        web = s.sh("ps -A -o NAME | grep webview:sandboxed").strip().splitlines(); h = subprocess.run("ps -C qemu-system-x86_64,qemu-system-x86_64-headless -o rss= | sort -n | tail -1; free -m | awk '/Mem/{print $7}'", shell=True, capture_output=True, text=True).stdout.split()
-        print("   pausa más larga de la página:", s.js("(()=>{const r=Math.round(__p.max)+' ms en '+__p.donde;__p.max=0;return r})()"))
-        print(f"   memoria {donde}: app {mb(s.paq)} · dibujo {mb(web[0]) if web else '-'} · emulador {int(h[0]) // 1024 if len(h) > 1 else '?'} · libre en la máquina {h[-1] if h else '?'}", flush=True)
+        """Cuánta memoria usa la app, en MB. No se le pregunta al motor del WebView: «dumpsys meminfo» lo tira (error 11), y parecía culpa de la app."""
+        r = s.sh(f"dumpsys meminfo {s.paq}"); m = re.search(r"TOTAL PSS:\s+([\d,]+)", r); print(f"   memoria {donde}: {int(m[1].replace(',', '')) // 1024 if m else '?'} MB", flush=True)
 
     # ----- tocar
     def toca(s, sel, pausa=1.0):
@@ -119,7 +136,7 @@ class Telefono:
 
     def fin(s, extra=""):
         r = s.sh("logcat -d"); open(f"{s.salida}/registro.txt", "w").write("\n".join(l for l in r.splitlines() if re.search(r"chromium|FATAL|AndroidRuntime: |" + re.escape(s.paq), l) and "uiautomator" not in l))
-        s.revisa("sin cierres inesperados", "FATAL EXCEPTION" not in r, [l for l in r.splitlines() if "AndroidRuntime" in l and "E " in l][:12]); s.revisa("sin errores en la interfaz", not s.errores, s.errores[:5])
+        s.revisa("sin cierres inesperados", "FATAL EXCEPTION" not in r, [l for l in r.splitlines() if "AndroidRuntime" in l and "E " in l][:12]); s.revisa("el motor del WebView no se cayó", "crash detected" not in r); s.revisa("sin errores en la interfaz", not s.errores, s.errores[:5])
 
     def resumen(s):
         print(f"\n{s.bien} bien, {len(s.fallas)} mal", s.fallas); open(f"{s.salida}/resultado.txt", "w").write(f"{s.bien} bien, {len(s.fallas)} mal\n" + "\n".join(s.fallas) + "\n"); return 1 if s.fallas else 0
