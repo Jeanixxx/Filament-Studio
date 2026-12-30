@@ -65,7 +65,7 @@ fun Obra.cobrosPendientes(): String {
 }
 
 fun Obra.verPedido(dicho: String): String {
-    val p = pedido(dicho, todo("pedidos"))
+    val p = pedido(dicho, abiertos(), todo("pedidos"))
     val pasos = pasos(p); val mat = p["materialId"]?.let { uno("materiales", it) }
     return buildList {
         add("Pedido ${p.quien()}: ${p.ent("piezas")} de ${p.pieza()}, en ${p.txt("proceso").lowercase()}, ${p.txt("estado").lowercase()}")

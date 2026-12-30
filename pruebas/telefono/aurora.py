@@ -15,10 +15,10 @@ T = Telefono(PAQ, "salida/aurora"); adb, sh, js, revisa = T.adb, T.sh, T.js, T.r
 
 def llama(m, id="", tool="", **args):
     j = base64.urlsafe_b64encode(json.dumps({"tool": tool, "args": args} if m == "run" else {}).encode()).decode()
-    # Android congela al Taller cuando nadie lo usa, y a uno congelado no le llega la llamada. La Aurora de verdad está siempre
-    # despierta y no le pasa; aquí se reintenta con el mismo id, como hace el hub si no recibe el acuse.
+    # Entre llamadas muy seguidas de una app que nadie ve, Android puede congelar al Taller a media racha y la llamada no llega. Con
+    # una pausa lo despierta solo. Se reintenta con el mismo id, como hace el hub si no recibe el acuse.
     for _ in range(3):
-        sh(f"am unfreeze --sticky {PAQ}"); r = sh(f"am broadcast -f 32 -n com.aurora/.Llama --es m {m} --es id '{id or 'x'}' --es j {j}")
+        r = sh(f"am broadcast -f 32 -n com.aurora/.Llama --es m {m} --es id '{id or 'x'}' --es j {j}")
         try: return json.loads(base64.urlsafe_b64decode(r.split('data="')[1].split('"')[0]))
         except (IndexError, ValueError): print("   (no contestó; otra vez)"); time.sleep(2.5)
     return {"ok": False, "error": "sin respuesta: " + r[-400:]}
@@ -63,23 +63,6 @@ escriben = {n for n, t in tools.items() if t["effect"] == "write"} - {"deshacer_
 for i, (n, a) in enumerate([("crear_perfil", dict(nombre="MDF 3 mm", maquina="láser")), ("crear_perfil", dict(nombre="PLA negro", maquina="filamento")), ("crear_perfil", dict(nombre="Resina gris", maquina="resina")), ("crear_perfil", dict(nombre="Vinil negro", maquina="plotter")),
                             ("poner_ajuste", dict(perfil="PLA", ajuste="Boquilla", valor=210, unidad="°C")), ("poner_ajuste", dict(perfil="Resina", ajuste="Curado", valor=5, unidad="min")), ("poner_capa", dict(perfil="MDF", velocidad=600, potencia=80))]):
     r = llama("run", f"s{i}", n, **a); revisa("prepara " + n, r.get("ok"), r)
-def diag(t):
-    print("=====", t); print(sh("logcat -d -b all | grep -iE 'freez|froze|frozen|com.aurora|AuroraProvider|am_kill|am_proc_start|binder' | grep -v chromium | tail -40")); print(sh(f"dumpsys activity processes | grep -E -A28 'APP. (UID|.*(mx.taller|com.aurora))' | grep -iE 'APP|adj|froz|curProc|setAdj|conProv|pubProv' | head -40")); print(sh("dumpsys activity processes | grep -iE 'freezer|frozen|useFreezer' | head"))
-def prueba(): return llama_1("run", tool="ver_tarifas").get("ok")
-def llama_1(m, id="", tool="", **args):
-    j = base64.urlsafe_b64encode(json.dumps({"tool": tool, "args": args}).encode()).decode(); r = sh(f"am broadcast -f 32 -n com.aurora/.Llama --es m {m} --es id x --es j {j}")
-    try: return json.loads(base64.urlsafe_b64decode(r.split('data="')[1].split('"')[0]))
-    except (IndexError, ValueError): return {}
-print("unfreeze dice:", sh(f"am unfreeze --sticky {PAQ}"), sh("getprop ro.build.version.release"), sh("device_config get activity_manager_native_boot use_freezer"))
-for i in range(40):
-    if not prueba(): break
-    time.sleep(.5)
-print("fallo en la vuelta", i); diag("al fallar")
-time.sleep(4); print("tras 4 s:", prueba()); time.sleep(25); print("tras 25 s:", prueba()); diag("despues")
-print("unfreeze:", sh(f"am unfreeze {PAQ}"), prueba())
-sh("am force-stop com.aurora"); print("tras matar a la de mentira:", prueba()); time.sleep(30); print("30 s despues:", prueba())
-sh("am force-stop " + PAQ); print("tras matar al taller:", prueba()); diag("fin")
-raise SystemExit(1)
 antes = base()
 for n in (n for n, t in tools.items() if t["effect"] == "read"):
     r = llama("run", tool=n, **{"cotizar": dict(gramos=50, horas=2), "ver_pedido": dict(pedido="5")}.get(n, {})); revisa("lee " + n, r.get("ok") and r.get("message"), r); print("     ", str(r.get("message"))[:260])
