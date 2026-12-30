@@ -1,0 +1,176 @@
+12-30 02:16:37.640  7924  7924 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-30 02:16:37.645  7924  7924 I AndroidRuntime: Using default boot image
+12-30 02:16:37.647  7924  7924 I AndroidRuntime: Leaving lock profiling enabled
+12-30 02:16:37.824  7924  7924 D nativeloader: InitDefaultPublicLibraries for_preload=1: libandroid.so:libaaudio.so:libamidi.so:libbinder_ndk.so:libc.so:libcamera2ndk.so:libdl.so:libEGL.so:libGLESv1_CM.so:libGLESv2.so:libGLESv3.so:libicu.so:libicui18n.so:libicuuc.so:libjnigraphics.so:liblog.so:libmediandk.so:libm.so:libnativehelper.so:libnativewindow.so:libOpenMAXAL.so:libOpenSLES.so:libRS.so:libstdc++.so:libsync.so:libvulkan.so:libwebviewchromium_plat_support.so:libz.so
+12-30 02:16:37.906  7924  7924 D AndroidRuntime: Calling main entry com.android.commands.content.Content
+12-30 02:16:38.016   523   551 I ActivityManager: Start proc 7945:mx.taller.app/u0a192 for content provider {mx.taller.app/mx.taller.app.AuroraProvider}
+12-30 02:16:38.084  7945  7945 I mx.taller.app: Using CollectorTypeCC GC.
+12-30 02:16:38.088  7945  7945 W mx.taller.app: Unexpected CPU variant for x86: x86_64.
+12-30 02:16:38.088  7945  7945 W mx.taller.app: Known variants: atom, sandybridge, silvermont, goldmont, goldmont-plus, tremont, kabylake, default
+12-30 02:16:38.111  7945  7945 E mx.taller.app: Not starting debugger since process cannot load the jdwp agent.
+12-30 02:16:38.227  7945  7945 D nativeloader: Configuring clns-6 for other apk /data/app/~~NYwsDRB7_lHjyZu0dxVXBA==/mx.taller.app-0Biuh8umlRTkkiA8FDFdNA==/base.apk. target_sdk_version=35, uses_libraries=, library_path=/data/app/~~NYwsDRB7_lHjyZu0dxVXBA==/mx.taller.app-0Biuh8umlRTkkiA8FDFdNA==/lib/x86_64, permitted_path=/data:/mnt/expand:/data/user/0/mx.taller.app
+12-30 02:16:38.470  7945  7945 V GraphicsEnvironment: ANGLE GameManagerService for mx.taller.app: false
+12-30 02:16:38.470  7945  7945 V GraphicsEnvironment: mx.taller.app is not listed in per-application setting
+12-30 02:16:38.586  7924  7924 D AndroidRuntime: Shutting down VM
+12-30 02:16:43.978  7945  8097 D ProfileInstaller: Skipping profile installation for mx.taller.app
+12-30 02:16:50.125   523   609 D ActivityManager: freezing 7945 mx.taller.app
+12-30 02:16:52.779   523  2907 D ActivityManager: pid 7945 mx.taller.app received sync transactions while frozen, killing
+12-30 02:16:52.779   523  2907 I ActivityManager: Killing 7945:mx.taller.app/u0a192 (adj 0): Sync transaction while in frozen state
+12-30 02:16:52.849   523  2907 E ContentProviderHelper: Existing provider mx.taller.app/.AuroraProvider is crashing; detaching ProcessRecord{b8dc9b3 7981:com.aurora/u0a193}
+12-30 02:16:52.852  7981  7981 E ActivityThread: Failed to find provider info for mx.taller.app.aurora
+12-30 02:16:55.498   523   551 I ActivityManager: Start proc 8252:mx.taller.app/u0a192 for content provider {mx.taller.app/mx.taller.app.AuroraProvider}
+12-30 02:16:55.522  8252  8252 I mx.taller.app: Using CollectorTypeCC GC.
+12-30 02:16:55.522  8252  8252 W mx.taller.app: Unexpected CPU variant for x86: x86_64.
+12-30 02:16:55.522  8252  8252 W mx.taller.app: Known variants: atom, sandybridge, silvermont, goldmont, goldmont-plus, tremont, kabylake, default
+12-30 02:16:55.524  8252  8252 E mx.taller.app: Not starting debugger since process cannot load the jdwp agent.
+12-30 02:16:55.594  8252  8252 D nativeloader: Configuring clns-6 for other apk /data/app/~~NYwsDRB7_lHjyZu0dxVXBA==/mx.taller.app-0Biuh8umlRTkkiA8FDFdNA==/base.apk. target_sdk_version=35, uses_libraries=, library_path=/data/app/~~NYwsDRB7_lHjyZu0dxVXBA==/mx.taller.app-0Biuh8umlRTkkiA8FDFdNA==/lib/x86_64, permitted_path=/data:/mnt/expand:/data/user/0/mx.taller.app
+12-30 02:16:55.625  8252  8252 V GraphicsEnvironment: ANGLE GameManagerService for mx.taller.app: false
+12-30 02:16:55.625  8252  8252 V GraphicsEnvironment: mx.taller.app is not listed in per-application setting
+12-30 02:17:00.718  8252  8365 D ProfileInstaller: Skipping profile installation for mx.taller.app
+12-30 02:17:06.199   523   609 D ActivityManager: freezing 8252 mx.taller.app
+12-30 02:17:09.288   523  1766 D ActivityManager: pid 8252 mx.taller.app received sync transactions while frozen, killing
+12-30 02:17:09.288   523  1766 I ActivityManager: Killing 8252:mx.taller.app/u0a192 (adj 0): Sync transaction while in frozen state
+12-30 02:17:09.290   523  1766 E ContentProviderHelper: Existing provider mx.taller.app/.AuroraProvider is crashing; detaching ProcessRecord{b8dc9b3 7981:com.aurora/u0a193}
+12-30 02:17:09.290  7981  7981 E ActivityThread: Failed to find provider info for mx.taller.app.aurora
+12-30 02:17:12.012   523   551 I ActivityManager: Start proc 8476:mx.taller.app/u0a192 for content provider {mx.taller.app/mx.taller.app.AuroraProvider}
+12-30 02:17:12.041  8476  8476 I mx.taller.app: Using CollectorTypeCC GC.
+12-30 02:17:12.041  8476  8476 W mx.taller.app: Unexpected CPU variant for x86: x86_64.
+12-30 02:17:12.041  8476  8476 W mx.taller.app: Known variants: atom, sandybridge, silvermont, goldmont, goldmont-plus, tremont, kabylake, default
+12-30 02:17:12.044  8476  8476 E mx.taller.app: Not starting debugger since process cannot load the jdwp agent.
+12-30 02:17:12.118  8476  8476 D nativeloader: Configuring clns-6 for other apk /data/app/~~NYwsDRB7_lHjyZu0dxVXBA==/mx.taller.app-0Biuh8umlRTkkiA8FDFdNA==/base.apk. target_sdk_version=35, uses_libraries=, library_path=/data/app/~~NYwsDRB7_lHjyZu0dxVXBA==/mx.taller.app-0Biuh8umlRTkkiA8FDFdNA==/lib/x86_64, permitted_path=/data:/mnt/expand:/data/user/0/mx.taller.app
+12-30 02:17:12.126  8476  8476 V GraphicsEnvironment: ANGLE GameManagerService for mx.taller.app: false
+12-30 02:17:12.126  8476  8476 V GraphicsEnvironment: mx.taller.app is not listed in per-application setting
+12-30 02:17:17.762  8476  8618 D ProfileInstaller: Skipping profile installation for mx.taller.app
+12-30 02:17:23.349   523   609 D ActivityManager: freezing 8476 mx.taller.app
+12-30 02:17:26.221   523  2898 D ActivityManager: pid 8476 mx.taller.app received sync transactions while frozen, killing
+12-30 02:17:26.221   523  2898 I ActivityManager: Killing 8476:mx.taller.app/u0a192 (adj 0): Sync transaction while in frozen state
+12-30 02:17:28.961   523   551 I ActivityManager: Start proc 8729:mx.taller.app/u0a192 for content provider {mx.taller.app/mx.taller.app.AuroraProvider}
+12-30 02:17:28.984  8729  8729 I mx.taller.app: Using CollectorTypeCC GC.
+12-30 02:17:28.985  8729  8729 W mx.taller.app: Unexpected CPU variant for x86: x86_64.
+12-30 02:17:28.985  8729  8729 W mx.taller.app: Known variants: atom, sandybridge, silvermont, goldmont, goldmont-plus, tremont, kabylake, default
+12-30 02:17:28.986  8729  8729 E mx.taller.app: Not starting debugger since process cannot load the jdwp agent.
+12-30 02:17:29.038  8729  8729 D nativeloader: Configuring clns-6 for other apk /data/app/~~NYwsDRB7_lHjyZu0dxVXBA==/mx.taller.app-0Biuh8umlRTkkiA8FDFdNA==/base.apk. target_sdk_version=35, uses_libraries=, library_path=/data/app/~~NYwsDRB7_lHjyZu0dxVXBA==/mx.taller.app-0Biuh8umlRTkkiA8FDFdNA==/lib/x86_64, permitted_path=/data:/mnt/expand:/data/user/0/mx.taller.app
+12-30 02:17:29.053  8729  8729 V GraphicsEnvironment: ANGLE GameManagerService for mx.taller.app: false
+12-30 02:17:29.053  8729  8729 V GraphicsEnvironment: mx.taller.app is not listed in per-application setting
+12-30 02:17:34.858  8729  8853 D ProfileInstaller: Skipping profile installation for mx.taller.app
+12-30 02:17:39.714   523   609 D ActivityManager: freezing 8729 mx.taller.app
+12-30 02:17:42.494   523  1772 D ActivityManager: pid 8729 mx.taller.app received sync transactions while frozen, killing
+12-30 02:17:42.494   523  1772 I ActivityManager: Killing 8729:mx.taller.app/u0a192 (adj 0): Sync transaction while in frozen state
+12-30 02:17:42.524   523  1772 I ActivityManager: Killing 7981:com.aurora/u0a193 (adj 0): depends on provider mx.taller.app/.AuroraProvider in dying proc mx.taller.app (adj -10000)
+12-30 02:17:45.498   523   551 I ActivityManager: Start proc 8987:mx.taller.app/u0a192 for content provider {mx.taller.app/mx.taller.app.AuroraProvider}
+12-30 02:17:45.574  8987  8987 I mx.taller.app: Using CollectorTypeCC GC.
+12-30 02:17:45.575  8987  8987 W mx.taller.app: Unexpected CPU variant for x86: x86_64.
+12-30 02:17:45.575  8987  8987 W mx.taller.app: Known variants: atom, sandybridge, silvermont, goldmont, goldmont-plus, tremont, kabylake, default
+12-30 02:17:45.579  8987  8987 E mx.taller.app: Not starting debugger since process cannot load the jdwp agent.
+12-30 02:17:45.756  8987  8987 D nativeloader: Configuring clns-6 for other apk /data/app/~~NYwsDRB7_lHjyZu0dxVXBA==/mx.taller.app-0Biuh8umlRTkkiA8FDFdNA==/base.apk. target_sdk_version=35, uses_libraries=, library_path=/data/app/~~NYwsDRB7_lHjyZu0dxVXBA==/mx.taller.app-0Biuh8umlRTkkiA8FDFdNA==/lib/x86_64, permitted_path=/data:/mnt/expand:/data/user/0/mx.taller.app
+12-30 02:17:45.842  8987  8987 V GraphicsEnvironment: ANGLE GameManagerService for mx.taller.app: false
+12-30 02:17:45.842  8987  8987 V GraphicsEnvironment: mx.taller.app is not listed in per-application setting
+12-30 02:17:51.518  8987  9102 D ProfileInstaller: Skipping profile installation for mx.taller.app
+12-30 02:17:56.662   523   609 D ActivityManager: freezing 8987 mx.taller.app
+12-30 02:17:59.513   523  1875 D ActivityManager: pid 8987 mx.taller.app received sync transactions while frozen, killing
+12-30 02:17:59.513   523  1875 I ActivityManager: Killing 8987:mx.taller.app/u0a192 (adj 0): Sync transaction while in frozen state
+12-30 02:17:59.514   523  1875 E ContentProviderHelper: Existing provider mx.taller.app/.AuroraProvider is crashing; detaching ProcessRecord{cfd0139 8972:com.aurora/u0a193}
+12-30 02:17:59.515  8972  8972 E ActivityThread: Failed to find provider info for mx.taller.app.aurora
+12-30 02:18:02.247   523   551 I ActivityManager: Start proc 9229:mx.taller.app/u0a192 for content provider {mx.taller.app/mx.taller.app.AuroraProvider}
+12-30 02:18:02.275  9229  9229 I mx.taller.app: Using CollectorTypeCC GC.
+12-30 02:18:02.278  9229  9229 W mx.taller.app: Unexpected CPU variant for x86: x86_64.
+12-30 02:18:02.278  9229  9229 W mx.taller.app: Known variants: atom, sandybridge, silvermont, goldmont, goldmont-plus, tremont, kabylake, default
+12-30 02:18:02.288  9229  9229 E mx.taller.app: Not starting debugger since process cannot load the jdwp agent.
+12-30 02:18:02.328  9229  9229 D nativeloader: Configuring clns-6 for other apk /data/app/~~NYwsDRB7_lHjyZu0dxVXBA==/mx.taller.app-0Biuh8umlRTkkiA8FDFdNA==/base.apk. target_sdk_version=35, uses_libraries=, library_path=/data/app/~~NYwsDRB7_lHjyZu0dxVXBA==/mx.taller.app-0Biuh8umlRTkkiA8FDFdNA==/lib/x86_64, permitted_path=/data:/mnt/expand:/data/user/0/mx.taller.app
+12-30 02:18:02.332  9229  9229 V GraphicsEnvironment: ANGLE GameManagerService for mx.taller.app: false
+12-30 02:18:02.332  9229  9229 V GraphicsEnvironment: mx.taller.app is not listed in per-application setting
+12-30 02:18:07.933  9229  9342 D ProfileInstaller: Skipping profile installation for mx.taller.app
+12-30 02:18:13.258   523   609 D ActivityManager: freezing 9229 mx.taller.app
+12-30 02:18:13.380   523   609 D ActivityManager: Reschedule freeze for process 9229 mx.taller.app (outstanding txns), timeout=2068
+12-30 02:18:15.454   523   609 D ActivityManager: freezing 9229 mx.taller.app
+12-30 02:18:18.376   523  2175 D ActivityManager: pid 9229 mx.taller.app received sync transactions while frozen, killing
+12-30 02:18:18.376   523  2175 I ActivityManager: Killing 9229:mx.taller.app/u0a192 (adj 0): Sync transaction while in frozen state
+12-30 02:18:18.397   523  2175 E ContentProviderHelper: Existing provider mx.taller.app/.AuroraProvider is crashing; detaching ProcessRecord{cfd0139 8972:com.aurora/u0a193}
+12-30 02:18:18.403  8972  8972 E ActivityThread: Failed to find provider info for mx.taller.app.aurora
+12-30 02:18:21.076   523   551 I ActivityManager: Start proc 9496:mx.taller.app/u0a192 for content provider {mx.taller.app/mx.taller.app.AuroraProvider}
+12-30 02:18:21.089  9496  9496 I mx.taller.app: Using CollectorTypeCC GC.
+12-30 02:18:21.090  9496  9496 W mx.taller.app: Unexpected CPU variant for x86: x86_64.
+12-30 02:18:21.090  9496  9496 W mx.taller.app: Known variants: atom, sandybridge, silvermont, goldmont, goldmont-plus, tremont, kabylake, default
+12-30 02:18:21.091  9496  9496 E mx.taller.app: Not starting debugger since process cannot load the jdwp agent.
+12-30 02:18:21.137  9496  9496 D nativeloader: Configuring clns-6 for other apk /data/app/~~NYwsDRB7_lHjyZu0dxVXBA==/mx.taller.app-0Biuh8umlRTkkiA8FDFdNA==/base.apk. target_sdk_version=35, uses_libraries=, library_path=/data/app/~~NYwsDRB7_lHjyZu0dxVXBA==/mx.taller.app-0Biuh8umlRTkkiA8FDFdNA==/lib/x86_64, permitted_path=/data:/mnt/expand:/data/user/0/mx.taller.app
+12-30 02:18:21.145  9496  9496 V GraphicsEnvironment: ANGLE GameManagerService for mx.taller.app: false
+12-30 02:18:21.145  9496  9496 V GraphicsEnvironment: mx.taller.app is not listed in per-application setting
+12-30 02:18:26.804  9496  9619 D ProfileInstaller: Skipping profile installation for mx.taller.app
+12-30 02:18:31.752   523   609 D ActivityManager: freezing 9496 mx.taller.app
+12-30 02:18:35.195   523   536 D ActivityManager: pid 9496 mx.taller.app received sync transactions while frozen, killing
+12-30 02:18:35.195   523   536 I ActivityManager: Killing 9496:mx.taller.app/u0a192 (adj 0): Sync transaction while in frozen state
+12-30 02:18:37.861   523   551 I ActivityManager: Start proc 9723:mx.taller.app/u0a192 for content provider {mx.taller.app/mx.taller.app.AuroraProvider}
+12-30 02:18:37.873  9723  9723 I mx.taller.app: Using CollectorTypeCC GC.
+12-30 02:18:37.873  9723  9723 W mx.taller.app: Unexpected CPU variant for x86: x86_64.
+12-30 02:18:37.873  9723  9723 W mx.taller.app: Known variants: atom, sandybridge, silvermont, goldmont, goldmont-plus, tremont, kabylake, default
+12-30 02:18:37.875  9723  9723 E mx.taller.app: Not starting debugger since process cannot load the jdwp agent.
+12-30 02:18:37.961  9723  9723 D nativeloader: Configuring clns-6 for other apk /data/app/~~NYwsDRB7_lHjyZu0dxVXBA==/mx.taller.app-0Biuh8umlRTkkiA8FDFdNA==/base.apk. target_sdk_version=35, uses_libraries=, library_path=/data/app/~~NYwsDRB7_lHjyZu0dxVXBA==/mx.taller.app-0Biuh8umlRTkkiA8FDFdNA==/lib/x86_64, permitted_path=/data:/mnt/expand:/data/user/0/mx.taller.app
+12-30 02:18:37.968  9723  9723 V GraphicsEnvironment: ANGLE GameManagerService for mx.taller.app: false
+12-30 02:18:37.968  9723  9723 V GraphicsEnvironment: mx.taller.app is not listed in per-application setting
+12-30 02:18:43.287  9723  9824 D ProfileInstaller: Skipping profile installation for mx.taller.app
+12-30 02:18:48.910   523   609 D ActivityManager: freezing 9723 mx.taller.app
+12-30 02:18:52.099   523   593 D ActivityManager: pid 9723 mx.taller.app received sync transactions while frozen, killing
+12-30 02:18:52.100   523   593 I ActivityManager: Killing 9723:mx.taller.app/u0a192 (adj 0): Sync transaction while in frozen state
+12-30 02:18:52.101   523   593 E ContentProviderHelper: Existing provider mx.taller.app/.AuroraProvider is crashing; detaching ProcessRecord{cfd0139 8972:com.aurora/u0a193}
+12-30 02:18:52.102  8972  8972 E ActivityThread: Failed to find provider info for mx.taller.app.aurora
+12-30 02:18:54.793   523   551 I ActivityManager: Start proc 9937:mx.taller.app/u0a192 for content provider {mx.taller.app/mx.taller.app.AuroraProvider}
+12-30 02:18:54.813  9937  9937 I mx.taller.app: Using CollectorTypeCC GC.
+12-30 02:18:54.814  9937  9937 W mx.taller.app: Unexpected CPU variant for x86: x86_64.
+12-30 02:18:54.814  9937  9937 W mx.taller.app: Known variants: atom, sandybridge, silvermont, goldmont, goldmont-plus, tremont, kabylake, default
+12-30 02:18:54.819  9937  9937 E mx.taller.app: Not starting debugger since process cannot load the jdwp agent.
+12-30 02:18:54.903  9937  9937 D nativeloader: Configuring clns-6 for other apk /data/app/~~NYwsDRB7_lHjyZu0dxVXBA==/mx.taller.app-0Biuh8umlRTkkiA8FDFdNA==/base.apk. target_sdk_version=35, uses_libraries=, library_path=/data/app/~~NYwsDRB7_lHjyZu0dxVXBA==/mx.taller.app-0Biuh8umlRTkkiA8FDFdNA==/lib/x86_64, permitted_path=/data:/mnt/expand:/data/user/0/mx.taller.app
+12-30 02:18:54.918  9937  9937 V GraphicsEnvironment: ANGLE GameManagerService for mx.taller.app: false
+12-30 02:18:54.918  9937  9937 V GraphicsEnvironment: mx.taller.app is not listed in per-application setting
+12-30 02:19:00.681  9937 10056 D ProfileInstaller: Skipping profile installation for mx.taller.app
+12-30 02:19:05.610   523   609 D ActivityManager: freezing 9937 mx.taller.app
+12-30 02:19:08.757   523  1768 D ActivityManager: pid 9937 mx.taller.app received sync transactions while frozen, killing
+12-30 02:19:08.757   523  1768 I ActivityManager: Killing 9937:mx.taller.app/u0a192 (adj 0): Sync transaction while in frozen state
+12-30 02:19:08.764   523  1768 E ContentProviderHelper: Existing provider mx.taller.app/.AuroraProvider is crashing; detaching ProcessRecord{cfd0139 8972:com.aurora/u0a193}
+12-30 02:19:08.769  8972  8972 E ActivityThread: Failed to find provider info for mx.taller.app.aurora
+12-30 02:19:11.417   523   551 I ActivityManager: Start proc 10161:mx.taller.app/u0a192 for content provider {mx.taller.app/mx.taller.app.AuroraProvider}
+12-30 02:19:11.440 10161 10161 I mx.taller.app: Using CollectorTypeCC GC.
+12-30 02:19:11.441 10161 10161 W mx.taller.app: Unexpected CPU variant for x86: x86_64.
+12-30 02:19:11.441 10161 10161 W mx.taller.app: Known variants: atom, sandybridge, silvermont, goldmont, goldmont-plus, tremont, kabylake, default
+12-30 02:19:11.442 10161 10161 E mx.taller.app: Not starting debugger since process cannot load the jdwp agent.
+12-30 02:19:11.513 10161 10161 D nativeloader: Configuring clns-6 for other apk /data/app/~~NYwsDRB7_lHjyZu0dxVXBA==/mx.taller.app-0Biuh8umlRTkkiA8FDFdNA==/base.apk. target_sdk_version=35, uses_libraries=, library_path=/data/app/~~NYwsDRB7_lHjyZu0dxVXBA==/mx.taller.app-0Biuh8umlRTkkiA8FDFdNA==/lib/x86_64, permitted_path=/data:/mnt/expand:/data/user/0/mx.taller.app
+12-30 02:19:11.537 10161 10161 V GraphicsEnvironment: ANGLE GameManagerService for mx.taller.app: false
+12-30 02:19:11.537 10161 10161 V GraphicsEnvironment: mx.taller.app is not listed in per-application setting
+12-30 02:19:17.346 10161 10285 D ProfileInstaller: Skipping profile installation for mx.taller.app
+12-30 02:19:22.470   523   609 D ActivityManager: freezing 10161 mx.taller.app
+12-30 02:19:25.302   523  1667 D ActivityManager: pid 10161 mx.taller.app received sync transactions while frozen, killing
+12-30 02:19:25.302   523  1667 I ActivityManager: Killing 10161:mx.taller.app/u0a192 (adj 0): Sync transaction while in frozen state
+12-30 02:19:27.886   523   551 I ActivityManager: Start proc 10385:mx.taller.app/u0a192 for content provider {mx.taller.app/mx.taller.app.AuroraProvider}
+12-30 02:19:27.940 10385 10385 I mx.taller.app: Using CollectorTypeCC GC.
+12-30 02:19:27.944 10385 10385 W mx.taller.app: Unexpected CPU variant for x86: x86_64.
+12-30 02:19:27.944 10385 10385 W mx.taller.app: Known variants: atom, sandybridge, silvermont, goldmont, goldmont-plus, tremont, kabylake, default
+12-30 02:19:27.949 10385 10385 E mx.taller.app: Not starting debugger since process cannot load the jdwp agent.
+12-30 02:19:28.038 10385 10385 D nativeloader: Configuring clns-6 for other apk /data/app/~~NYwsDRB7_lHjyZu0dxVXBA==/mx.taller.app-0Biuh8umlRTkkiA8FDFdNA==/base.apk. target_sdk_version=35, uses_libraries=, library_path=/data/app/~~NYwsDRB7_lHjyZu0dxVXBA==/mx.taller.app-0Biuh8umlRTkkiA8FDFdNA==/lib/x86_64, permitted_path=/data:/mnt/expand:/data/user/0/mx.taller.app
+12-30 02:19:28.044 10385 10385 V GraphicsEnvironment: ANGLE GameManagerService for mx.taller.app: false
+12-30 02:19:28.044 10385 10385 V GraphicsEnvironment: mx.taller.app is not listed in per-application setting
+12-30 02:19:33.650 10385 10492 D ProfileInstaller: Skipping profile installation for mx.taller.app
+12-30 02:19:35.733   523   753 V SplashScreenExceptionList: SplashScreen checking exception for package mx.taller.app (target sdk:35) -> false
+12-30 02:19:35.735  3462  3589 V WindowManagerShell: Transition requested: android.os.BinderProxy@d61145a TransitionRequestInfo { type = OPEN, triggerTask = TaskInfo{userId=0 taskId=20 displayId=0 isRunning=true baseIntent=Intent { flg=0x10000000 cmp=mx.taller.app/.MainActivity } baseActivity=ComponentInfo{mx.taller.app/mx.taller.app.MainActivity} topActivity=ComponentInfo{mx.taller.app/mx.taller.app.MainActivity} origActivity=null realActivity=ComponentInfo{mx.taller.app/mx.taller.app.MainActivity} numActivities=1 lastActiveTime=440884 supportsMultiWindow=true resizeMode=1 isResizeable=true minWidth=-1 minHeight=-1 defaultMinSize=220 token=WCT{android.window.IWindowContainerToken$Stub$Proxy@e25468b} topActivityType=1 pictureInPictureParams=null shouldDockBigOverlays=false launchIntoPipHostTaskId=-1 lastParentTaskIdBeforePip=-1 displayCutoutSafeInsets=Rect(0, 128 - 0, 0) topActivityInfo=ActivityInfo{bdf9368 mx.taller.app.MainActivity} launchCookies=[] positionInParent=Point(0, 0) parentTaskId=-1 isFocused=false isVisible=false isVisibleRequested=false isSleeping=false topActivityInSizeCompat=false topActivityEligibleForLetterboxEducation= false topActivityLetterboxed= false isFromDoubleTap= false topActivityLetterboxVerticalPosition= -1 topActivityLetterboxHorizontalPosition= -1 topActivityLetterboxWidth=-1 topActivityLetterboxHeight=-1 locusId=null displayAreaFeatureId=1 cameraCompatControlState=hidden}, remoteTransition = null, displayChange = null }
+12-30 02:19:35.738   523   753 I ActivityTaskManager: START u0 {flg=0x10000000 cmp=mx.taller.app/.MainActivity} with LAUNCH_SINGLE_TASK from uid 0 (BAL_ALLOW_ALLOWLISTED_UID) result code=0
+12-30 02:19:35.792   523  1105 D CoreBackPreview: Window{9fc4114 u0 Splash Screen mx.taller.app}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@aa7b8b9, mPriority=0, mIsAnimationCallback=false}
+12-30 02:19:35.906   523   540 V WindowManager: Sent Transition #37 createdAt=12-30 02:19:35.728 via request=TransitionRequestInfo { type = OPEN, triggerTask = TaskInfo{userId=0 taskId=20 displayId=0 isRunning=true baseIntent=Intent { flg=0x10000000 cmp=mx.taller.app/.MainActivity } baseActivity=ComponentInfo{mx.taller.app/mx.taller.app.MainActivity} topActivity=ComponentInfo{mx.taller.app/mx.taller.app.MainActivity} origActivity=null realActivity=ComponentInfo{mx.taller.app/mx.taller.app.MainActivity} numActivities=1 lastActiveTime=440884 supportsMultiWindow=true resizeMode=1 isResizeable=true minWidth=-1 minHeight=-1 defaultMinSize=220 token=WCT{RemoteToken{55ac5f1 Task{f4f3a81 #20 type=standard A=10192:mx.taller.app}}} topActivityType=1 pictureInPictureParams=null shouldDockBigOverlays=false launchIntoPipHostTaskId=-1 lastParentTaskIdBeforePip=-1 displayCutoutSafeInsets=Rect(0, 128 - 0, 0) topActivityInfo=ActivityInfo{95be5d6 mx.taller.app.MainActivity} launchCookies=[] positionInParent=Point(0, 0) parentTaskId=-1 isFocused=false isVisible=false isVisibleRequested=false isSleeping=false topActivityInSizeCompat=false topActivityEligibleForLetterboxEducation= false topActivityLetterboxed= false isFromDoubleTap= false topActivityLetterboxVerticalPosition= -1 topActivityLetterboxHorizontalPosition= -1 topActivityLetterboxWidth=-1 topActivityLetterboxHeight=-1 locusId=null displayAreaFeatureId=1 cameraCompatControlState=hidden}, remoteTransition = null, displayChange = null }
+12-30 02:19:35.906   523   540 V WindowManager:     info={id=37 t=OPEN f=0x0 trk=0 r=[0@Point(0, 0)] c=[{WCT{RemoteToken{55ac5f1 Task{f4f3a81 #20 type=standard A=10192:mx.taller.app}}} m=OPEN f=NONE leash=Surface(name=Task=20)/@0x904a77b sb=Rect(0, 0 - 1080, 2400) eb=Rect(0, 0 - 1080, 2400) d=0},{WCT{RemoteToken{4576e7d Task{4c46660 #1 type=home}}} m=TO_BACK f=SHOW_WALLPAPER leash=Surface(name=Task=1)/@0xc848068 sb=Rect(0, 0 - 1080, 2400) eb=Rect(0, 0 - 1080, 2400) d=0}]}
+12-30 02:19:35.964 10385 10385 W mx.taller.app: Entry not found
+12-30 02:19:36.193 10385 10545 I cr_VariationsUtils: Failed reading seed file "/data/user/0/mx.taller.app/app_webview/variations_seed_new"
+12-30 02:19:36.294   523   827 W ProcessStats: Tracking association SourceState{db37f5b mx.taller.app/10192 BTop #13026} whose proc state 2 is better than process ProcessState{ba519a2 com.google.android.gms/10131 pkg=com.google.android.gms} proc state 6 (6 skipped)
+12-30 02:19:36.357   523   551 I ActivityManager: Start proc 10557:com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0/u0i7 for  {mx.taller.app/org.chromium.content.app.SandboxedProcessService0:0}
+12-30 02:19:36.438   523   827 D ConnectivityService: requestNetwork for uid/pid:10192/10385 activeRequest: null callbackRequest: 182 [NetworkRequest [ REQUEST id=183, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED Uid: 10192 RequestorUid: 10192 RequestorPkg: mx.taller.app UnderlyingNetworks: Null] ]] callback flags: 0 order: 2147483647
+12-30 02:19:36.442   523   759 D WifiNetworkFactory: got request NetworkRequest [ REQUEST id=183, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED Uid: 10192 RequestorUid: 10192 RequestorPkg: mx.taller.app UnderlyingNetworks: Null] ]
+12-30 02:19:36.442   523   759 D UntrustedWifiNetworkFactory: got request NetworkRequest [ REQUEST id=183, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED Uid: 10192 RequestorUid: 10192 RequestorPkg: mx.taller.app UnderlyingNetworks: Null] ]
+12-30 02:19:36.442   523   759 D OemPaidWifiNetworkFactory: got request NetworkRequest [ REQUEST id=183, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED Uid: 10192 RequestorUid: 10192 RequestorPkg: mx.taller.app UnderlyingNetworks: Null] ]
+12-30 02:19:36.442   523   759 D MultiInternetWifiNetworkFactory: got request NetworkRequest [ REQUEST id=183, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED Uid: 10192 RequestorUid: 10192 RequestorPkg: mx.taller.app UnderlyingNetworks: Null] ]
+12-30 02:19:36.500 10557 10557 I cr_WebViewApkApp: Launched version=113.0.5672.136 minSdkVersion=29 isBundle=false processName=com.google.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0
+12-30 02:19:36.514   523  1105 D CoreBackPreview: Window{8fdeacd u0 mx.taller.app/mx.taller.app.MainActivity}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@e60650b, mPriority=0, mIsAnimationCallback=false}
+12-30 02:19:36.753   523   540 I ActivityTaskManager: Displayed mx.taller.app/.MainActivity for user 0: +1s23ms
+12-30 02:19:36.788   523   827 I ImeTracker: mx.taller.app:fcbdf6f: onRequestHide at ORIGIN_SERVER_HIDE_INPUT reason HIDE_UNSPECIFIED_WINDOW
+12-30 02:19:36.789   523   827 I ImeTracker: mx.taller.app:fcbdf6f: onCancelled at PHASE_SERVER_SHOULD_HIDE
+12-30 02:19:36.812  1540  1540 I GoogleInputMethodService: GoogleInputMethodService.onStartInput():1877 onStartInput(EditorInfo{inputType=0x0(NULL) imeOptions=0x0 privateImeOptions=null actionName=UNSPECIFIED actionLabel=null actionId=0 initialSelStart=-1 initialSelEnd=-1 initialCapsMode=0x0 hintText=null label=null packageName=mx.taller.app fieldId=0 fieldName=null extras=null}, false)
+12-30 02:19:37.288   523   593 D CoreBackPreview: Window{9fc4114 u0 Splash Screen mx.taller.app EXITING}: Setting back callback null
+12-30 02:19:37.290   523  3050 W InputManager-JNI: Input channel object '9fc4114 Splash Screen mx.taller.app (client)' was disposed without first being removed with the input manager!
+12-30 02:19:45.475  1540  1540 I GoogleInputMethodService: GoogleInputMethodService.onStartInput():1877 onStartInput(EditorInfo{inputType=0x0(NULL) imeOptions=0x12000000 privateImeOptions=null actionName=UNSPECIFIED actionLabel=null actionId=0 initialSelStart=-1 initialSelEnd=-1 initialCapsMode=0x0 hintText=null label=null packageName=mx.taller.app fieldId=0 fieldName=null extras=null}, false)
+12-30 02:19:45.511 10385 10392 I mx.taller.app: Background concurrent copying GC freed 113708(3201KB) AllocSpace objects, 13(604KB) LOS objects, 49% free, 5049KB/10099KB, paused 16us,8us total 113.193ms
+12-30 02:19:51.404 10385 10392 I mx.taller.app: Background concurrent copying GC freed 250050(7678KB) AllocSpace objects, 28(1292KB) LOS objects, 49% free, 3730KB/7460KB, paused 6.437ms,9us total 48.114ms
