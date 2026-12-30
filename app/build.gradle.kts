@@ -18,7 +18,7 @@ android {
         minSdk = 26
         targetSdk = 35
         versionCode = buildNumber
-        versionName = "0.9.$buildNumber" // 0.9: interfaz nueva «Filament Studio · Jean Environment»
+        versionName = "0.10.$buildNumber" // 0.10: Aurora puede usar todo el Taller (contrato v2)
         buildConfigField("String", "GITHUB_REPO", "\"Jeanixxx/Filament-Studio\"")
         // Huella SHA-256 del certificado con que se publican las APK de Aurora (release «ultima» de Jeanixxx/Aurora).
         // Es un dato público del certificado. Solo esa Aurora puede usar el Taller; -PauroraSha256=… la cambia.
