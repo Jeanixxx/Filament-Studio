@@ -1,6 +1,7 @@
 name: Prueba en teléfono virtual
 
 # Instala la versión publicada anterior con datos inventados, le pone encima la nueva y la recorre tocando botones.
+# Después, una Aurora de mentira usa y deshace todas las herramientas contra esa base.
 # Las capturas quedan en la rama capturas/<rama>, para verlas sin descargar nada.
 on:
   push:
@@ -26,7 +27,8 @@ jobs:
           java-version: 17
       - uses: gradle/actions/setup-gradle@v4
       - name: Compilar
-        run: ./gradlew :app:assembleRelease --no-daemon
+        # Este Taller (que nunca se publica) confía en la Aurora de mentira: la huella es la del certificado de keystore/taller.jks.
+        run: ./gradlew :app:assembleRelease :llamador:assembleRelease --no-daemon -PauroraSha256=7AE31F9235ECBBE3DE479F29EE0EA166AD48F3C21E3802D114D541842C704BC5
         env:
           NUMERO_VERSION: "9000"
       - name: Versión publicada anterior
@@ -48,7 +50,9 @@ jobs:
           ram-size: 4096M
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
           disable-animations: false
-          script: python3 pruebas/telefono/recorrido.py anterior.apk app/build/outputs/apk/release/app-release.apk
+          script: |
+            python3 pruebas/telefono/recorrido.py anterior.apk app/build/outputs/apk/release/app-release.apk
+            python3 pruebas/telefono/aurora.py pruebas/telefono/llamador/build/outputs/apk/release/llamador-release.apk
       - name: Guardar capturas
         if: always()
         run: |
