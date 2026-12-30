@@ -287,6 +287,11 @@ class TallerAuroraTest {
         listOf("g" to "2 litros", "ml" to "3 kilos", "g" to "media", "cm²" to "2 hojas").forEach { (u, v) -> assertTrue(runCatching { en(u, v) }.exceptionOrNull() is Pregunta, "$v en $u") }
     }
 
+    @Test fun unNombreConPuntoNoDejaDosPuntos() {
+        val t = TallerDePrueba(); t.haz("cambiar_cliente", "cliente" to "Ana López", "nombre" to "Ana L.")
+        assertEquals("Anoté \$50 al pedido #12 de Ana L. Le quedan \$250.", t.haz("registrar_pago", "pedido" to 12, "monto" to 50))
+    }
+
     @Test fun convertirProspectoSinPedidoSoloLoHaceCliente() {
         val t = TallerDePrueba()
         assertEquals("Carla Ruiz quedó como ganado y ya es cliente.", t.haz("convertir_prospecto", "prospecto" to "Carla Ruiz")); assertEquals(4, t.leer("pedidos").size); assertEquals(3, t.leer("clientes").size)

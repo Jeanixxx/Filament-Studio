@@ -15,9 +15,13 @@ T = Telefono(PAQ, "salida/aurora"); adb, sh, js, revisa = T.adb, T.sh, T.js, T.r
 
 def llama(m, id="", tool="", **args):
     j = base64.urlsafe_b64encode(json.dumps({"tool": tool, "args": args} if m == "run" else {}).encode()).decode()
-    r = sh(f"am broadcast -f 32 -n com.aurora/.Llama --es m {m} --es id '{id or 'x'}' --es j {j}")
-    try: return json.loads(base64.urlsafe_b64decode(r.split('data="')[1].split('"')[0]))
-    except (IndexError, ValueError): return {"ok": False, "error": "sin respuesta: " + r[-400:]}
+    # Android congela al Taller cuando nadie lo usa, y a uno congelado no le llega la llamada. La Aurora de verdad está siempre
+    # despierta y no le pasa; aquí se reintenta con el mismo id, como hace el hub si no recibe el acuse.
+    for _ in range(3):
+        sh(f"am unfreeze --sticky {PAQ}"); r = sh(f"am broadcast -f 32 -n com.aurora/.Llama --es m {m} --es id '{id or 'x'}' --es j {j}")
+        try: return json.loads(base64.urlsafe_b64decode(r.split('data="')[1].split('"')[0]))
+        except (IndexError, ValueError): print("   (no contestó; otra vez)"); time.sleep(2.5)
+    return {"ok": False, "error": "sin respuesta: " + r[-400:]}
 
 
 def base():
@@ -55,6 +59,10 @@ adb("root", ok=False); time.sleep(2); adb("wait-for-device"); adb("install", "-r
 otro = sh("content call --uri content://mx.taller.app.aurora --method tools"); revisa("a quien no es Aurora no le contesta", "Solo Aurora puede usar el Taller" in otro, otro)
 c = llama("tools"); tools = {t["name"]: t for t in c.get("tools", [])}; revisa("entrega su catálogo", c.get("ok") and len(tools) > 70, str(c)[:500])
 escriben = {n for n, t in tools.items() if t["effect"] == "write"} - {"deshacer_aurora"}; revisa("toda herramienta que escribe se prueba aquí", escriben == {n for n, _ in CASOS}, escriben ^ {n for n, _ in CASOS})
+# La versión anterior no tenía perfiles: se ponen unos para tener qué cambiar.
+for i, (n, a) in enumerate([("crear_perfil", dict(nombre="MDF 3 mm", maquina="láser")), ("crear_perfil", dict(nombre="PLA negro", maquina="filamento")), ("crear_perfil", dict(nombre="Resina gris", maquina="resina")), ("crear_perfil", dict(nombre="Vinil negro", maquina="plotter")),
+                            ("poner_ajuste", dict(perfil="PLA", ajuste="Boquilla", valor=210, unidad="°C")), ("poner_ajuste", dict(perfil="Resina", ajuste="Curado", valor=5, unidad="min")), ("poner_capa", dict(perfil="MDF", velocidad=600, potencia=80))]):
+    r = llama("run", f"s{i}", n, **a); revisa("prepara " + n, r.get("ok"), r)
 antes = base()
 for n in (n for n, t in tools.items() if t["effect"] == "read"):
     r = llama("run", tool=n, **{"cotizar": dict(gramos=50, horas=2), "ver_pedido": dict(pedido="5")}.get(n, {})); revisa("lee " + n, r.get("ok") and r.get("message"), r); print("     ", str(r.get("message"))[:260])

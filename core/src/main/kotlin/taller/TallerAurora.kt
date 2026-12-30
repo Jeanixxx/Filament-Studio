@@ -29,14 +29,17 @@ class TallerAurora(
         val t = ahora(); val obra = Obra(almacen, t, zona); val datos = Datos(args, obra.hoy)
         if (h.nombre == CatalogoAurora.DESHACER) deshacer(datos["orden"], id)
         else {
-            val dicho = h.hace(obra, datos); val cambios = obra.cambios
+            val dicho = limpio(h.hace(obra, datos)); val cambios = obra.cambios
             if (h.escribe && cambios.isNotEmpty()) {
                 almacen.aplicar(cambios)
-                guardar(Orden(id.ifBlank { "aqui-$t" }, t, obra.nota.ifEmpty { dicho }, cambios))
+                guardar(Orden(id.ifBlank { "aqui-$t" }, t, limpio(obra.nota).ifEmpty { dicho }, cambios))
             }
             Respuesta(true, dicho)
         }
-    } catch (p: Pregunta) { Respuesta(false, p.message.orEmpty()) }
+    } catch (p: Pregunta) { Respuesta(false, limpio(p.message.orEmpty())) }
+
+    /** «Diego P.» al final de una frase no lleva dos puntos seguidos. */
+    private fun limpio(s: String) = s.replace(Regex("""(?<!\.)\.\.(?!\.)"""), ".")
 
     private fun guardar(o: Orden) { libreta.anotar(o); anotar(Anotacion(o.cuando, o.texto, "orden:${o.id}")) }
 
