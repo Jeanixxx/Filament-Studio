@@ -9,6 +9,8 @@ import androidx.work.CoroutineWorker
 import androidx.work.WorkerParameters
 import kotlinx.coroutines.flow.first
 import taller.Cadencia
+import taller.Contenido
+import taller.Estados
 import taller.Etapas
 import java.time.ZoneId
 

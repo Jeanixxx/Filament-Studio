@@ -4,6 +4,7 @@ import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import taller.Estados
 import java.text.SimpleDateFormat
 import java.time.Instant
 import java.time.LocalDate
@@ -18,8 +19,6 @@ import java.util.Locale
  */
 
 const val DIA = 86_400_000L
-
-val categorias = listOf("Material", "Luz", "Renta", "Refacciones", "Otros")
 
 data class PedidoUi(val pedido: Pedido, val pagadoCents: Long) {
     val saldo: Long get() = (pedido.precioCents - pagadoCents).coerceAtLeast(0)

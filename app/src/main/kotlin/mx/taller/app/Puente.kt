@@ -91,12 +91,7 @@ class Puente(private val act: MainActivity) {
      */
     @JavascriptInterface fun siguiente(nombre: String): Double {
         val t = tabla(nombre)
-        return db.runInTransaction(Callable {
-            val w = db.openHelper.writableDatabase
-            w.execSQL("INSERT INTO sqlite_sequence(name, seq) SELECT ?, 0 WHERE NOT EXISTS (SELECT 1 FROM sqlite_sequence WHERE name = ?)", arrayOf<Any>(t, t))
-            w.execSQL("UPDATE sqlite_sequence SET seq = MAX(seq, (SELECT COALESCE(MAX(id), 0) FROM $t)) + 1 WHERE name = ?", arrayOf<Any>(t))
-            w.query("SELECT seq FROM sqlite_sequence WHERE name = ?", arrayOf<Any>(t)).use { it.moveToFirst(); it.getLong(0) }
-        }).toDouble()
+        return db.runInTransaction(Callable { db.apartar(t) }).toDouble()
     }
 
     private fun tabla(nombre: String): String = Respaldo.tablas[nombre] ?: error("no existe la tabla «$nombre»")
@@ -117,8 +112,8 @@ class Puente(private val act: MainActivity) {
     /** Deshace lo que Aurora anotó en ese momento. Devuelve si se pudo. */
     @JavascriptInterface fun deshacerAurora(cuando: Double): Boolean {
         val a = AuroraConexion.anotaciones.value.firstOrNull { it.cuando == cuando.toLong() } ?: return false
-        val ok = runBlocking { AuroraTaller.deshacer(dao, a) }
-        AuroraConexion.quitar(act, a)
+        val ok = AuroraTaller.deshacer(act, a)
+        AuroraConexion.quitar(act, a.deshacer)
         return ok
     }
 

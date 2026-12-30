@@ -5,6 +5,8 @@ import androidx.room.*
 import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
 import taller.Calor
+import taller.Contenido
+import taller.Estados
 import taller.Etapas
 import kotlinx.coroutines.flow.Flow
 
@@ -149,13 +151,6 @@ data class Publicacion(
     val material: String = "", // dónde están las fotos o videos listos
 )
 
-object Contenido {
-    const val IDEA = "Idea"
-    val orden = listOf(IDEA, "Grabar", "Editar", "Programado", "Publicado")
-    const val PUBLICADO = "Publicado"
-    fun siguiente(e: String): String? = orden.getOrNull(orden.indexOf(e) + 1)
-}
-
 /** Texto o hashtags guardados para copiar y pegar al publicar. */
 @Entity
 data class Texto(
@@ -246,15 +241,6 @@ data class GastoFijo(
 @Entity
 data class Setting(@PrimaryKey val key: String, val value: Double)
 
-object Estados {
-    const val NUEVO = "Nuevo"
-    const val PRODUCCION = "En producción"
-    const val LISTO = "Listo"
-    const val ENTREGADO = "Entregado"
-    val orden = listOf(NUEVO, PRODUCCION, LISTO, ENTREGADO)
-    fun siguiente(e: String): String? = orden.getOrNull(orden.indexOf(e) + 1)
-}
-
 @Dao
 interface TallerDao {
     @Query("SELECT * FROM Pedido ORDER BY id DESC") fun pedidos(): Flow<List<Pedido>>
@@ -267,18 +253,15 @@ interface TallerDao {
     @Query("SELECT * FROM Recordatorio ORDER BY fecha") fun recordatorios(): Flow<List<Recordatorio>>
     @Insert(onConflict = OnConflictStrategy.REPLACE) suspend fun guardarRecordatorio(r: Recordatorio)
     @Query("DELETE FROM Recordatorio WHERE id = :id") suspend fun borrarRecordatorio(id: Long)
-    @Insert suspend fun insertarRecordatorio(r: Recordatorio): Long
 
     @Query("SELECT * FROM Tarea ORDER BY id") fun tareas(): Flow<List<Tarea>>
     @Insert(onConflict = OnConflictStrategy.REPLACE) suspend fun guardarTarea(t: Tarea)
 
     @Query("SELECT * FROM Pago") fun pagos(): Flow<List<Pago>>
-    @Insert suspend fun insertarPago(p: Pago): Long
     @Insert(onConflict = OnConflictStrategy.REPLACE) suspend fun guardarPago(p: Pago)
     @Query("DELETE FROM Pago WHERE id = :id") suspend fun borrarPago(id: Long)
 
     @Query("SELECT * FROM Gasto ORDER BY fecha DESC") fun gastos(): Flow<List<Gasto>>
-    @Insert suspend fun insertarGasto(g: Gasto): Long
     @Insert(onConflict = OnConflictStrategy.REPLACE) suspend fun guardarGasto(g: Gasto)
     @Query("DELETE FROM Gasto WHERE id = :id") suspend fun borrarGasto(id: Long)
 
@@ -308,7 +291,6 @@ interface TallerDao {
     @Query("SELECT * FROM Idea ORDER BY fecha DESC") fun ideas(): Flow<List<Idea>>
     @Insert(onConflict = OnConflictStrategy.REPLACE) suspend fun guardarIdea(i: Idea)
     @Query("DELETE FROM Idea WHERE id = :id") suspend fun borrarIdea(id: Long)
-    @Insert suspend fun insertarIdea(i: Idea): Long
     @Query("DELETE FROM Idea") suspend fun vaciarIdeas()
 
     @Query("SELECT * FROM Diseno ORDER BY nombre") fun disenos(): Flow<List<Diseno>>
@@ -428,8 +410,19 @@ val MIGRACION_5_6 = object : Migration(5, 6) {
 }
 
 /**
+ * Aparta el siguiente número de una tabla, igual que lo haría la base al insertar, para que la pantalla y Aurora puedan
+ * crear cosas al mismo tiempo sin chocar. Se llama dentro de una transacción.
+ */
+fun TallerDb.apartar(tabla: String): Long {
+    val w = openHelper.writableDatabase
+    w.execSQL("INSERT INTO sqlite_sequence(name, seq) SELECT ?, 0 WHERE NOT EXISTS (SELECT 1 FROM sqlite_sequence WHERE name = ?)", arrayOf<Any>(tabla, tabla))
+    w.execSQL("UPDATE sqlite_sequence SET seq = MAX(seq, (SELECT COALESCE(MAX(id), 0) FROM $tabla)) + 1 WHERE name = ?", arrayOf<Any>(tabla))
+    return w.query("SELECT seq FROM sqlite_sequence WHERE name = ?", arrayOf<Any>(tabla)).use { it.moveToFirst(); it.getLong(0) }
+}
+
+/**
  * Cambia la etapa de un pedido. Al pasar a Entregado se descuenta el material; si se deshace, se devuelve.
- * La usan la pantalla y Aurora (AuroraTaller), para que las dos hagan exactamente lo mismo.
+ * Solo la usa ya el «Deshacer» de lo que Aurora anotó antes de la 0.10; lo de ahora vive en core/AuroraPedidos.kt.
  */
 suspend fun TallerDao.cambiarEstadoDe(id: Long, nuevo: String): Pedido? {
     val actual = pedido(id) ?: return null
@@ -451,29 +444,4 @@ val MIGRACION_6_7 = object : Migration(6, 7) {
         db.execSQL("CREATE TABLE IF NOT EXISTS Capa ($pk, perfilId INTEGER NOT NULL, etiqueta TEXT NOT NULL, capa TEXT NOT NULL, color TEXT NOT NULL, modo TEXT NOT NULL, velocidad REAL NOT NULL, potencia REAL NOT NULL, salida INTEGER NOT NULL, aire INTEGER NOT NULL)")
         db.execSQL("CREATE TABLE IF NOT EXISTS Ajuste ($pk, perfilId INTEGER NOT NULL, nombre TEXT NOT NULL, valor TEXT NOT NULL)")
     }
-}
-
-/** Tarifas editables (en pesos). key, etiqueta, valor inicial. */
-data class Tarifa(val key: String, val etiqueta: String, val inicial: Double)
-
-object Tarifas {
-    val lista = listOf(
-        Tarifa("margen", "Margen por defecto (%)", 40.0),
-        Tarifa("meta_mes", "Meta de ventas del mes ($)", 10000.0),
-        Tarifa("trabajo_min", "Mano de obra ($/min)", 1.5),
-        Tarifa("laser_min", "Láser ($/min)", 2.0),
-        Tarifa("laser_material_cm2", "Material láser ($/cm²)", 0.05),
-        Tarifa("laser_merma", "Merma láser (%)", 15.0),
-        Tarifa("resina_ml", "Resina ($/ml)", 1.2),
-        Tarifa("resina_fallas", "Fallas resina (%)", 10.0),
-        Tarifa("resina_hora", "Impresora de resina ($/hora)", 15.0),
-        Tarifa("resina_consumibles", "Alcohol y guantes ($/pieza)", 5.0),
-        Tarifa("filamento_gr", "Filamento ($/gramo)", 0.5),
-        Tarifa("filamento_fallas", "Fallas filamento (%)", 8.0),
-        Tarifa("filamento_hora", "Impresora de filamento ($/hora)", 8.0),
-        Tarifa("vinilo_cm2", "Vinil ($/cm²)", 0.03),
-        Tarifa("transfer_cm2", "Transfer ($/cm²)", 0.01),
-        Tarifa("plotter_merma", "Merma vinil (%)", 10.0),
-    )
-    val porDefecto: Map<String, Double> = lista.associate { it.key to it.inicial }
 }

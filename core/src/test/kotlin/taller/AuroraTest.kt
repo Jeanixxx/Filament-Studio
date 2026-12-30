@@ -32,6 +32,10 @@ class AuroraTest {
         assertNull(Monto.centavos("0"))
         assertNull(Monto.centavos("-5"))
         assertNull(Monto.centavos("mucho"))
+        // Lo que se puede leer de dos formas no se adivina.
+        listOf("1,5", "1.200", "100 o 200", "25/12", "12,00", Double.NaN, 1e12).forEach { assertNull(Monto.centavos(it), "$it") }
+        assertEquals(120_050L, Monto.centavos("$ 1,200.50 pesos"))
+        assertEquals(0L, Monto.centavos("0", cero = true))
         assertNull(Monto.centavos(null))
     }
 
@@ -48,6 +52,12 @@ class AuroraTest {
         assertEquals(LocalDate.of(2027, 2, 3), Cuando.dia("2027-02-03", hoy))
         assertEquals(hoy, Cuando.dia("", hoy)) // sin día = hoy
         assertNull(Cuando.dia("cuando pueda", hoy))
+        assertEquals(hoy.minusDays(1), Cuando.dia("ayer", hoy))
+        assertEquals(hoy.minusDays(2), Cuando.dia("antier", hoy))
+        // De algo que ya pasó, «el viernes» y «25/12» son los últimos.
+        assertEquals(LocalDate.of(2026, 12, 18), Cuando.dia("el viernes", hoy, atras = true))
+        assertEquals(LocalDate.of(2025, 12, 25), Cuando.dia("25/12", hoy, atras = true))
+        assertEquals(LocalDate.of(2026, 12, 5), Cuando.dia("5/12", hoy, atras = true))
     }
 
     @Test fun pesosYDiasParaOirse() {
@@ -57,6 +67,8 @@ class AuroraTest {
         assertEquals("mañana", Decir.dia(hoy.plusDays(1), hoy))
         assertEquals("ayer", Decir.dia(hoy.minusDays(1), hoy))
         assertEquals("el viernes 25 de diciembre", Decir.dia(LocalDate.of(2026, 12, 25), hoy))
+        assertEquals("el sábado 25 de diciembre de 2027", Decir.dia(LocalDate.of(2027, 12, 25), hoy))
+        assertEquals(listOf("0", "12", "1,500", "0.05", "2.5"), listOf(0.0, 12.0, 1500.0, 0.05, 2.5).map { Decir.numero(it) })
         assertEquals("a; b", Decir.lista(listOf("a", "b")))
         assertEquals("a; b; y 2 más", Decir.lista(listOf("a", "b", "c", "d"), max = 2))
     }
@@ -74,6 +86,11 @@ class AuroraTest {
         assertEquals(Eleccion.Uno(20), ElegirPedido.de("jose", pedidos))
         assertEquals(Eleccion.Uno(15), ElegirPedido.de("la taza de Ana", pedidos))
         assertEquals(Eleccion.Varios(pedidos.take(2)), ElegirPedido.de("Ana", pedidos))
+        assertEquals(Eleccion.Uno(12), ElegirPedido.de("pedido número 12", pedidos))
+        assertEquals(Eleccion.Uno(12), ElegirPedido.de("el llavero", pedidos))
+        // Otro apellido no es Ana López: se pregunta, no se le anota a ella.
+        assertEquals(Eleccion.Parecidos(pedidos.take(2)), ElegirPedido.de("Ana Torres", pedidos))
+        assertEquals(Eleccion.Varios(listOf(pedidos[0], pedidos[0].copy(id = 13))), ElegirPedido.de("Ana", listOf(pedidos[0], pedidos[0].copy(id = 13))))
         assertEquals(Eleccion.Ninguno, ElegirPedido.de("99", pedidos))
         assertEquals(Eleccion.Ninguno, ElegirPedido.de("Marta", pedidos))
         assertEquals(Eleccion.Ninguno, ElegirPedido.de("", pedidos))
